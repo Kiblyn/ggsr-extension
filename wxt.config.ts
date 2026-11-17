@@ -1,7 +1,17 @@
 import { defineConfig } from 'wxt';
+import pkg from './package.json'
 
 // See https://wxt.dev/api/reference/wxt/interfaces/inlineconfig.html
 export default defineConfig({
   srcDir: 'src',
   modules: ['@wxt-dev/module-svelte'],
+  manifest: {
+    permissions: ['storage'],
+    host_permissions: ['*://*.geoguessr.com/*', 'http://localhost:8000/*'],
+  },
+  vite: () => ({
+    define: {
+      __EXT_NAME__: JSON.stringify(pkg.name)
+    }
+  })
 });
