@@ -1,3 +1,5 @@
+import { type ClientMessage } from '@/lib/message';
+
 export type Status =
   | 'connecting' | 'connected' | 'disconnected' | 'denied';
 
@@ -16,16 +18,17 @@ export class WSConnection {
     private attempt = 0;
     private heartbeat?: ReturnType<typeof setInterval> | null = null;
     private retry?: ReturnType<typeof setTimeout> | null = null;
+    private messageQueue: ClientMessage[] = [];
 
     constructor(private options: ConnectionOptions) {}
 
     close(): void {
         this.secretToken = undefined;
+        this.messageQueue = [];
         if (this.retry) clearTimeout(this.retry);
         this.retry = null;
         if (this.heartbeat) clearInterval(this.heartbeat);
         this.heartbeat = null;
-        this.attempt = 0;
 
         const ws = this.ws;
         this.ws = null;
@@ -37,6 +40,10 @@ export class WSConnection {
         if (this.ws && this.ws.readyState === WebSocket.OPEN) {
             this.ws.send(JSON.stringify(msg));
             return true;
+        }
+        if (this.ws && this.ws.readyState === WebSocket.CONNECTING) {
+            this.messageQueue.push(msg);
+            return true
         }
         return false;
     }
@@ -56,6 +63,10 @@ export class WSConnection {
             if (this.ws !== ws) return;
             this.options.onStatus?.('connected');
             this.attempt = 0;
+            while (this.messageQueue.length > 0) {
+                const msg = this.messageQueue.shift()!;
+                this.send(msg);
+            }
             this.heartbeat = setInterval(() => {this.send({ t: "ping" });}, HEARTBEAT_MS);
         };
 
@@ -81,10 +92,13 @@ export class WSConnection {
 
             if (!this.secretToken) return; // user input, connection closing
 
+            // Denied by server, closing
             if (e.code === 4401 || e.code === 4403 || e.code === 4426) {
+                this.secretToken = undefined;
                 this.options.onStatus?.('denied');
                 return;
             }
+            // Otherwise reattempt
             this.options.onStatus?.('disconnected');
             this.retry = setTimeout(() => this.open(this.secretToken!), Math.min(1000 * 2 ** this.attempt++, MAX_BACKOFF_MS));
             // maybe add jitter

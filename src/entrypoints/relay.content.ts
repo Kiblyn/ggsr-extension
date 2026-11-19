@@ -5,15 +5,13 @@ export default defineContentScript({
     runAt: "document_start",
     main() {
 		window.addEventListener(`${__EXT_NAME__}:guess`, async (event) => {
-			const guessData = (event as CustomEvent<GuessData>).detail;
+			const { seedToken, params, guessData } = (event as CustomEvent<{ seedToken: string; params: string; guessData: GuessData }>).detail;
 			try {
-				const signUpSeed = await sendMessage('getSignUpSeed');
-				console.log('Sign up seed:', signUpSeed.success ? "success" : "failure", signUpSeed.msg, signUpSeed.seedToken);
-				if (signUpSeed.success && window.location.href.includes(signUpSeed.seedToken!)) {
+				if (params.includes('ggsr-signup')) {
 					const { success, msg } = await sendMessage('completeSignup');
 					console.log('Completing signup:', success ? 'success' : 'failure', msg);
-				} else {
-					const { success, msg } = await sendMessage('guess', guessData);
+				} else if (params.includes('ggsr-duels')) {
+					const { success, msg } = await sendMessage('guess', { seedToken, guessData });
 					console.log('Sending guess:', success ? 'success' : 'failure', msg);
 				}
 			} catch (error) {

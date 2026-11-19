@@ -8,7 +8,6 @@ export class GeoguessrUser {
         private name: string,
         private icon?: string,
         private secretToken?: string,
-        private signUpSeed?: string
     ) {}
 
     getId(): string | undefined {
@@ -17,14 +16,6 @@ export class GeoguessrUser {
 
     getSecretToken(): string | undefined {
         return this.secretToken;
-    }
-
-    getSignUpSeed(): string | undefined {
-        return this.signUpSeed;
-    }
-
-    setSignUpSeed(seed: string): void {
-        this.signUpSeed = seed;
     }
     
     async checkRegistered(): Promise<boolean> {

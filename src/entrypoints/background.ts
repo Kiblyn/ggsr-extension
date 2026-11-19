@@ -1,4 +1,9 @@
-import { onMessage } from '@/lib/message';
+import { onMessage,
+    type ServerMessage,
+    type Guess,
+    type Game,
+    type JoinQueue,
+    type MatchFound} from '@/lib/message';
 import { WSConnection } from '@/lib/connection';
 import { GeoguessrUser } from '@/lib/user';
 
@@ -7,12 +12,43 @@ const WS_URL = import.meta.env.WXT_WS_URL;
 
 const WS_CLIENT = new WSConnection({
     url: WS_URL,
-    onMessage: (message) => {
+    onMessage: (message: ServerMessage) => {
         console.log('Received WS message:', message);
         // Handle the received WebSocket message here
+        switch (message.t) {
+            case 'serverDisconnect':
+                console.log('Server disconnected:', message.msg);
+                WS_CLIENT.close();
+                break;
+            case 'game':
+                const game: Game = message;
+                console.log('Received game state:', game.gameData);
+                if (game.gameData.gameStatus === 'finished') {
+                    console.log('Game has ended.');
+                    // Handle game end
+                    WS_CLIENT.close();
+                }
+                //TODO: Handle overtime: request game state at overtimeEnd or schedule message from server
+                break;
+            case 'matchFound':
+                const matchFound: MatchFound = message;
+                console.log('Match found:', matchFound);
+                browser.tabs.create({ url: `https://www.geoguessr.com/challenge/${matchFound.seedToken}?ggsr-duels` });
+                break;
+            default:
+                console.log('Unhandled message type:', message);
+                break;
+        }
     },
     onStatus: (status) => {
-        console.log('WS status changed:', status);
+        switch(status) {
+            case 'denied':
+                console.error("Couldn't access the server, denied.");
+                break;
+            default:
+                console.log('WS status changed: '+ status);
+                break;
+        }
     }
 });
 
@@ -39,17 +75,10 @@ export default defineBackground(() => {
         try {
             const res = await fetch(`${SERVER_URL}/signup?id=${userId}`);
             const data = res.ok ? await res.json() : null;
-            if (data?.challenge_url) {
-                // Sign up request successful, opening verification challenge to play
-                browser.tabs.create({ url: data.challenge_url });
-                const signUpSeed = data.challenge_url.substring(data.challenge_url.lastIndexOf('/') + 1);
-                console.log('Setting sign up seed:', signUpSeed);
-                currentUser!.setSignUpSeed(signUpSeed);
-                return { success: true, msg: 'Challenge opened, play it to register!' };
-            }
-            return { success: false, msg: "Signup failed, try again later" };
+            if (!data?.challenge_url) return { success: false, msg: "Signup failed, try again later" };
+            browser.tabs.create({ url: `${data.challenge_url}?ggsr-signup` });
+            return { success: true, msg: 'Challenge opened, play it to register!' };
         } catch (error) {
-            console.error('Signup error:', error);
             return { success: false, msg: `Unexpected error during signup: ${error}` };
         }
     });
@@ -68,8 +97,7 @@ export default defineBackground(() => {
             }
             return { success: false, msg: "Signup failed, try again later." };
         } catch (error) {
-            console.error('Unexpected Error when completing signup:', error);
-            return { success: false, msg: 'Unexpected Error, failed to complete signup.' };
+            return { success: false, msg: 'Unexpected Error, failed to complete signup: ' + error };
         }
     });
 
@@ -78,23 +106,23 @@ export default defineBackground(() => {
             const userCheck = await checkUser(true);
             if (!userCheck.success) return { success: false, msg: userCheck.msg };
             WS_CLIENT.open(currentUser!.getSecretToken()!)
-            WS_CLIENT.send({ t: 'JoinQueue' });
+            const joinQueue: JoinQueue = { t: 'joinQueue' };
+            WS_CLIENT.send(joinQueue);
         } catch (error) {
-            console.error('Network Error when joining queue:', error);
-            return { success: false, msg: 'Network Error, failed to join queue.' };
+            return { success: false, msg: 'Network Error, failed to join queue: ' + error };
         }
         return { success: true, msg: "Joined queue" };
     });
 
-    onMessage('guess', async ({ data: guessData }) => {
+    onMessage('guess', async ({ data: { seedToken, guessData } }) => {
         try {
             const userCheck = await checkUser(true);
             if (!userCheck.success) return { success: false, msg: userCheck.msg };
             WS_CLIENT.open(currentUser!.getSecretToken()!)
-            WS_CLIENT.send({ t: 'Guess', d: guessData });
+            const guess: Guess = {t: 'guess', seedToken, guessData };
+            WS_CLIENT.send(guess);
         } catch (error) {
-            console.error('Network Error when sending guess:', error);
-            return { success: false, msg: 'Network Error, failed to send guess.' };
+            return { success: false, msg: 'Network Error, failed to send guess: ' + error };
         }
         return { success: true, msg: "Guess sent" };
     });
@@ -104,11 +132,8 @@ export default defineBackground(() => {
         return { success: true, msg: "Left queue" };
     });
 
-    onMessage('getSignUpSeed', async () => {
-        const userCheck = await checkUser(false);
-        if (!userCheck.success) return { success: false, msg: userCheck.msg };
-        const seedToken = currentUser?.getSignUpSeed();
-        if (!seedToken) return { success: false, msg: 'No active sign up seed' };
-        return { success: true, msg: 'Sign up seed retrieved', seedToken: seedToken };
+    browser.runtime.onSuspend.addListener(() => {
+        WS_CLIENT.close();
     });
+
 });

@@ -19,12 +19,19 @@ export default defineContentScript({
 					const data = await response.clone().json();
 					const guesses = data?.player?.guesses;
 					const lastGuess = guesses?.[guesses.length - 1];
+					const [seedToken, params] = window.location.href.split('/').pop()?.split('?') ?? [];
+
+					if(!seedToken || !params) return response;
 
 					window.dispatchEvent(
 						new CustomEvent(`${__EXT_NAME__}:guess`, {
 							detail: {
-								timestamp,
-								score: lastGuess?.roundScoreInPoints ?? 0
+								seedToken: seedToken,
+								params: params,
+								guessData: {
+									timestamp,
+									score: lastGuess?.roundScoreInPoints ?? 0
+								}
 							}
 						})
 					);

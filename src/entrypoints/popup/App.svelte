@@ -8,11 +8,19 @@
       console.error("Signup failed:", msg);
     }
   }
+
+  async function joinQueue() {
+    const { success, msg } = await sendMessage('joinQueue');
+    if (!success) {
+      console.error("Join queue failed:", msg);
+    }
+  }
 </script>
 
 <main>
   <div>
     <button use:click={handleSignup} class="signup-button">Sign Up</button>
+    <button use:click={joinQueue} class="join-queue-button">Join Queue</button>
   </div>
 </main>
 
