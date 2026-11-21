@@ -5,7 +5,7 @@ export default defineContentScript({
     main() {
         const originalFetch = window.fetch;
         window.fetch = async (...args) => {
-			const timestamp = Date.now();
+			const timestamp = (performance.timeOrigin + performance.now())/1000;
             const response = await originalFetch(...args);
 
 			const [resource, config] = args;
@@ -23,15 +23,13 @@ export default defineContentScript({
 
 					if(!seedToken || !params) return response;
 
-					window.dispatchEvent(
+					document.dispatchEvent(
 						new CustomEvent(`${__EXT_NAME__}:guess`, {
 							detail: {
-								seedToken: seedToken,
-								params: params,
-								guessData: {
-									timestamp,
-									score: lastGuess?.roundScoreInPoints ?? 0
-								}
+								seedToken,
+								params,
+								timestamp,
+								score: lastGuess?.roundScoreInPoints ?? 0
 							}
 						})
 					);

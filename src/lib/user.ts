@@ -1,12 +1,20 @@
-import { sendMessage } from './message';
+import { readToken } from '@/lib/storage';
 
-export type UserStatus = 'notLoggedIn' | 'notRegistered' | 'registered';
+export type UserJSON = {
+    id: string;
+    name: string;
+    country: string;
+    icon: string;
+    avatar: string;
+};
 
 export class GeoguessrUser {
     constructor(
         private id: string,
         private name: string,
-        private icon?: string,
+        private country: string,
+        private icon: string,
+        private avatar: string,
         private secretToken?: string,
     ) {}
 
@@ -17,14 +25,32 @@ export class GeoguessrUser {
     getSecretToken(): string | undefined {
         return this.secretToken;
     }
+
+    toJSON(): UserJSON {
+        return {
+            id: this.id,
+            name: this.name,
+            country: this.country,
+            icon: this.icon,
+            avatar: this.avatar,
+        };
+    }
+
+    static fromJSON(json: UserJSON): GeoguessrUser {
+        return new GeoguessrUser(
+            json.id,
+            json.name,
+            json.country,
+            json.icon,
+            json.avatar
+        );
+    }
     
     async checkRegistered(): Promise<boolean> {
         // Check if the user has a token already saved
         if (this.secretToken) return true;
 
-        const storageKey = `token_${this.id}`
-        const result = await browser.storage.local.get(storageKey);
-        const secretToken = result[storageKey] as string;
+        const secretToken = await readToken(this.id);
         if (!secretToken) return false;
         this.secretToken = secretToken;
         

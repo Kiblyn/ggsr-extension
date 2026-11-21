@@ -7,12 +7,14 @@ interface ProtocolMap {
     guess(data: { seedToken: string; guessData: GuessData }): { success: boolean; msg: string };
     joinQueue(): { success: boolean; msg: string };
     leaveQueue(): { success: boolean; msg: string };
+
+    timerEnded(seedToken: string): void;
 }
 
 export const { sendMessage, onMessage } = defineExtensionMessaging<ProtocolMap>();
 
-export type ClientMessage = ServerConnect | ServerDisconnect | Guess | JoinQueue | LeaveQueue | GameStart | FetchGame | SeedChange | DrawVote | Forfeit | Ping;
-export type ServerMessage = ServerDisconnect | Pong | MatchFound | Game;
+export type ClientMessage = ServerConnect | ServerDisconnect | Guess | JoinQueue | LeaveQueue | GameStart | FetchGame | SeedChange | DrawVote | Forfeit | Ping | Pong;
+export type ServerMessage = ServerDisconnect | MatchFound | GameState | Ping |Pong;
 
 export interface ServerConnect {
     t: "serverConnect";
@@ -25,7 +27,7 @@ export interface ServerDisconnect {
 }
 
 export interface GuessData {
-    timestamp: number;
+    time: number;
     score: number;
 }
 
@@ -35,25 +37,34 @@ export interface Guess {
     guessData: GuessData;
 }
 
-export interface Pong {
-    t: "pong";
-}
-
 export interface MatchFound {
     t: "matchFound";
-    seedToken: string;
+    gameData: GameData;
+    startIn: number;
+}
+
+export interface PlayerData {
+    id: string;
+    name: string;
+    icon: string | null;
+    avatar: string | null;
+    country: string | null;
+    rating: number;
+}
+
+export interface GameData {
+    id: string;
+    status: string;
+    winner: string;
+    roundCount: number;
+    overtimeEnd: number;
+    opponentCurrentRound: number;
+    opponentInfo: PlayerData;
 }
 
 export interface GameState {
-    gameStatus: string;
-    gameWinner: string;
-    overtimeEnd: number;
-    opponentCurrentRound: number;
-}
-
-export interface Game {
-    t: "game";
-    gameData: GameState;
+    t: "gameState";
+    gameData: GameData;
 }
 
 export interface JoinQueue {
@@ -91,4 +102,8 @@ export interface Forfeit {
 
 export interface Ping {
     t: "ping";
+}
+
+export interface Pong {
+    t: "pong";
 }
