@@ -1,8 +1,8 @@
 {
   "name": "ggsr-extension",
-  "version": "0.0.1",
+  "version": "0.0.3",
   "private": true,
-  "description": "manifest.json for ggsr-extension",
+  "description": "GeoGuessr SpeedRunning (GGSR) Extension: Speedrunning duels and more",
   "type": "module",
   "scripts": {
     "dev": "wxt",
@@ -17,6 +17,7 @@
   "devDependencies": {
     "@eslint/core": "^1.2.1",
     "@tsconfig/svelte": "^5.0.8",
+    "@wxt-dev/auto-icons": "^2.0.0",
     "@wxt-dev/module-svelte": "^2.0.4",
     "svelte": "^5.53.7",
     "svelte-check": "^4.4.4",

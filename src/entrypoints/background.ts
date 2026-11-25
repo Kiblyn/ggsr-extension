@@ -3,11 +3,15 @@ import { onMessage,
     type Guess,
     type GameState,
     type JoinQueue,
-    type MatchFound} from '@/lib/message';
+    type LeaveQueue,
+    type MatchFound,
+    type ChatMessage,
+    type ChatHistory,
+    type DrawVote} from '@/lib/message';
 import { WSConnection } from '@/lib/connection';
 import { GeoguessrUser } from '@/lib/user';
 import { Guesses } from '@/lib/game';
-import { readGuesses, writeGuesses, readAndUpdateGame, writeToken, writeUser } from '@/lib/storage';
+import { readGuesses, writeGuesses, readAndUpdateGame, writeToken, writeUser, writeChat } from '@/lib/storage';
 
 const SERVER_URL = import.meta.env.WXT_SERVER_URL;
 const WS_URL = import.meta.env.WXT_WS_URL;
@@ -17,7 +21,6 @@ const openOrFocusTab = async (url: string, params: string) => {
     const tabFound = tabs.find(tab => tab.url?.includes(params));
     if (tabFound?.id != undefined) {
         await browser.tabs.update(tabFound.id, { active: true });
-        if (tabFound.windowId != undefined) await browser.windows.update(tabFound.windowId, { focused: true });
     } else {
         await browser.tabs.create({ url: params ? `${url}?${params}` : url, active: true });
     }
@@ -42,22 +45,17 @@ const WS_CLIENT = new WSConnection({
                     return;
                 }
                 switch (game.status) {
-                    case "cancelled":
-                        // handle cancelled game
-                        break;
-                    case "waiting":
-                        break;
-                    case "ongoing":
-                        break;
-                    case "overtime":
-                        // handle ts
-                        break;
                     case "finished":
-                        console.log('Game has ended.');
-                        // Handle game end
+                        // WS_CLIENT.close();
                         break;
                 }
                 //TODO: Handle overtime: request game state at overtimeEnd or schedule message from server
+                break;
+            }
+            case 'chatHistory': {
+                const chatHistory: ChatHistory = message;
+                console.log('Received chat history:', JSON.stringify(chatHistory));
+                await writeChat(chatHistory.seedToken, chatHistory.messages);
                 break;
             }
             case 'matchFound': {
@@ -68,6 +66,8 @@ const WS_CLIENT = new WSConnection({
                 if (!game) return;
                 await writeGuesses(game.id, new Guesses(startTime).toJSON());
                 await openOrFocusTab('https://www.geoguessr.com/challenge/' + game.id, 'ggsr-duels');
+                currentUser?.leaveQueue();
+                if (currentUser) await writeUser(currentUser.toJSON());
                 break;
             }
             case 'ping':
@@ -80,12 +80,13 @@ const WS_CLIENT = new WSConnection({
                 break;
         }
     },
-    onStatus: (status) => {
+    onStatus: async (status) => {
         switch(status) {
             case 'denied':
                 console.error("Couldn't access the server, denied.");
+                await browser.storage.local.remove('currentUser');
+                if (currentUser?.getId()) await browser.storage.local.remove(`token:${currentUser.getId()}`);
                 currentUser = null;
-                // await writeUser(null);
                 break;
             default:
                 console.log('WS status changed: '+ status);
@@ -106,18 +107,24 @@ const checkUser: (needsToken: boolean) => Promise<{ success: boolean; msg: strin
             return { success: false, msg: 'Error parsing profile data: ' + error };
         }
         if (!currentUser) return { success: false, msg: 'User not logged in.' };
-        await writeUser(currentUser.toJSON());
     }
     if (needsToken && !await currentUser.checkRegistered()) {
         return { success: false, msg: 'Not registered, sign up first.' };
     }
+    if (needsToken) await writeUser(currentUser.toJSON());
     return { success: true, msg: 'User is valid.'};
 }
 
 export default defineBackground(() => {
 
-    onMessage('startSignup', async () => {
-        const userCheck = await checkUser(false);
+    onMessage('signIn', async () => {
+        let userCheck = await checkUser(true);
+        if (userCheck.success) {
+            WS_CLIENT.open(currentUser!.getSecretToken()!);
+            if (!WS_CLIENT.isOpen()) return { success: false, msg: 'Failed to connect to server' };
+            return {success: true, msg: 'Retrieved user successfully' };
+        }
+        userCheck = await checkUser(false);
         if (!userCheck.success) return { success: false, msg: userCheck.msg };
         const userId = currentUser!.getId();
         try {
@@ -140,6 +147,9 @@ export default defineBackground(() => {
             const data = res.ok ? await res.json() : null;
             if (data?.secretToken) {
                 await writeToken(userId, data.secretToken);
+                const userCheck = await checkUser(true);
+                if (!userCheck.success) return { success: false, msg: userCheck.msg };
+                WS_CLIENT.open(data.secretToken);
                 return { success: true, msg: 'Signup completed successfully' };
             }
             return { success: false, msg: "Signup failed, try again later." };
@@ -158,6 +168,8 @@ export default defineBackground(() => {
         } catch (error) {
             return { success: false, msg: 'Network Error, failed to join queue: ' + error };
         }
+        currentUser!.joinQueue();
+        await writeUser(currentUser!.toJSON());
         return { success: true, msg: "Joined queue" };
     });
 
@@ -180,9 +192,56 @@ export default defineBackground(() => {
         return { success: true, msg: "Guess sent" };
     });
 
+    onMessage('chat', async ({ data: { seedToken, chatData} }) => {
+        try {
+            const userCheck = await checkUser(true);
+            if (!userCheck.success) return { success: false, msg: userCheck.msg };
+            WS_CLIENT.open(currentUser!.getSecretToken()!)
+            const chat: ChatMessage = { t: 'chatMessage', seedToken, chatData};
+            WS_CLIENT.send(chat);
+        } catch (error) {
+            return { success: false, msg: 'Network Error, failed to send chat message: ' + error };
+        }
+        return { success: true, msg: "Chat message sent" };
+    });
+
+    onMessage('drawVote', async ({ data: { seedToken } }) => {
+        try {
+            const userCheck = await checkUser(true);
+            if (!userCheck.success) return { success: false, msg: userCheck.msg };
+            WS_CLIENT.open(currentUser!.getSecretToken()!)
+            const drawVote: DrawVote = { t: 'drawVote', seedToken };
+            WS_CLIENT.send(drawVote);
+        } catch (error) {
+            return { success: false, msg: 'Network Error, failed to offer draw: ' + error };
+        }
+        return { success: true, msg: "Draw offered" };
+    });
+
     onMessage('leaveQueue', async () => {
-        // Handle leaving the queue here
+        try {
+            const userCheck = await checkUser(true);
+            if (!userCheck.success) return { success: false, msg: userCheck.msg };
+            WS_CLIENT.open(currentUser!.getSecretToken()!)
+            const leaveQueue: LeaveQueue = { t: 'leaveQueue' };
+            WS_CLIENT.send(leaveQueue);
+        } catch (error) {
+            return { success: false, msg: 'Network Error, failed to leave queue: ' + error };
+        }
+        currentUser!.leaveQueue();
+        await writeUser(currentUser!.toJSON());
         return { success: true, msg: "Left queue" };
+    });
+
+    onMessage('logout', async () => {
+        try {
+            WS_CLIENT.close();
+            await browser.storage.local.remove('currentUser');
+            currentUser = null;
+        } catch (error) {
+            return { success: false, msg: 'Network Error, failed to logout: ' + error };
+        }
+        return { success: true, msg: "Logged out" };
     });
 
     onMessage('timerEnded', async ({ data: seedToken }) => {

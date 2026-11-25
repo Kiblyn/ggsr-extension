@@ -1,13 +1,15 @@
-import type { GameData, PlayerData, GuessData } from './message';
+import type { GameData, PlayerData, GuessData, ChatMessageData } from './message';
 
 export interface GameJSON {
     id: string;
     status: string;
+    statusInfo: string;
     winner: string;
     startTime: number;
     roundCount: number;
     overtimeEnd: number;
     opponentCurrentRound: number;
+    opponentScores: number[];
     opponentInfo: PlayerData;
 }
 export interface GuessesJSON {
@@ -20,20 +22,24 @@ export interface GuessesJSON {
 export class Game {
     id: string;
     status: string;
+    statusInfo: string;
     winner: string;
     roundCount: number;
     startTime: number;
     overtimeEnd: number;
     opponentCurrentRound: number;
+    opponentScores: number[];
     opponentInfo: PlayerData;
 
     constructor(gameData: GameData, startTime: number) {
         this.id = gameData.id;
         this.status = gameData.status;
+        this.statusInfo = gameData.statusInfo;
         this.winner = gameData.winner;
         this.roundCount = gameData.roundCount;
         this.overtimeEnd = gameData.overtimeEnd;
         this.opponentCurrentRound = gameData.opponentCurrentRound;
+        this.opponentScores = gameData.opponentScores;
         this.opponentInfo = gameData.opponentInfo;
         this.startTime = startTime;
     }
@@ -41,9 +47,11 @@ export class Game {
     update(gameData: GameData) {
         this.id = gameData.id;
         this.status = gameData.status;
+        this.statusInfo = gameData.statusInfo;
         this.winner = gameData.winner;
         this.overtimeEnd = gameData.overtimeEnd;
         this.opponentCurrentRound = gameData.opponentCurrentRound;
+        this.opponentScores = gameData.opponentScores;
         this.opponentInfo = gameData.opponentInfo;
         return this;
     }
@@ -52,11 +60,13 @@ export class Game {
         return {
             id: this.id,
             status: this.status,
+            statusInfo: this.statusInfo,
             winner: this.winner,
             startTime: this.startTime,
             roundCount: this.roundCount,
             overtimeEnd: this.overtimeEnd,
             opponentCurrentRound: this.opponentCurrentRound,
+            opponentScores: this.opponentScores,
             opponentInfo: this.opponentInfo,
         };
     }
@@ -65,10 +75,12 @@ export class Game {
         return new Game({
             id: gameData.id,
             status: gameData.status,
+            statusInfo: gameData.statusInfo,
             winner: gameData.winner,
             roundCount: gameData.roundCount,
             overtimeEnd: gameData.overtimeEnd,
             opponentCurrentRound: gameData.opponentCurrentRound,
+            opponentScores: gameData.opponentScores,
             opponentInfo: gameData.opponentInfo
         }, gameData.startTime)
     }

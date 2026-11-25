@@ -2,9 +2,11 @@ import { storage } from '#imports';
 import { Game, type GameJSON, type GuessesJSON } from './game';
 import type { GameData } from './message';
 import type { UserJSON } from './user';
+import type { ChatMessageData } from './message';
 
 export const gameKey = (seed: string) => `local:game:${seed}` as const;
 export const guessesKey = (seed: string) => `local:guesses:${seed}` as const;
+export const chatKey = (seed: string) => `local:chat:${seed}` as const;
 export const tokenKey = (id: string) => `local:token:${id}` as const;
 export const userKey = 'local:currentUser'
 
@@ -22,6 +24,12 @@ export const subscribeGuesses = (seed: string, callback: (guesses: GuessesJSON |
     return storage.watch<GuessesJSON>(guessesKey(seed), (next) => callback(next));
 };
 
+export const readChat = (seed: string) => storage.getItem<ChatMessageData[]>(chatKey(seed))
+export const writeChat = (seed: string, messages: ChatMessageData[]) => storage.setItem(chatKey(seed), messages)
+export const subscribeChat = (seed: string, callback: (messages: ChatMessageData[] | null) => void) => {
+    readChat(seed).then(callback);
+    return storage.watch<ChatMessageData[]>(chatKey(seed), (next) => callback(next));
+};
 
 export const readAndUpdateGame = async (gameData: GameData, startTime?: number): Promise<Game | null> => {
     const gameJSON = await readGame(gameData.id)
@@ -40,4 +48,8 @@ export const readToken = (id: string) => storage.getItem<string>(tokenKey(id))
 export const writeToken = (id: string, token: string) => storage.setItem(tokenKey(id), token)
 
 export const readUser = () => storage.getItem<UserJSON>(userKey)
-export const writeUser = (user: UserJSON) => storage.setItem(userKey, user)
+export const writeUser = (user: UserJSON | null) => storage.setItem(userKey, user)
+export const subscribeUser = (seed: string, callback: (user: UserJSON | null) => void) => {
+    readUser().then(callback);
+    return storage.watch<UserJSON>(userKey, (next) => callback(next));
+};

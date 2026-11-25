@@ -13,6 +13,7 @@ export default defineContentScript({
 			const url = isRequest ? resource.url
 				: resource instanceof URL ? resource.href : resource;
 			const method = (config?.method ?? (isRequest ? resource.method : 'GET')).toUpperCase();
+			const gameToken = url?.match(/\/api\/v3\/games\/([^\/?]+(\?.*|$))/)?.[1];
 
 			if (method === 'POST' && url?.includes('/api/v3/games')) {
 				try {

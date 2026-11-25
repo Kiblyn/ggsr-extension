@@ -48,6 +48,10 @@ export class WSConnection {
         return false;
     }
 
+    isOpen(): boolean {
+        return this.ws !== null && this.ws.readyState === WebSocket.OPEN;
+    }
+
     open(token: string): void {
         // already connected or connecting with the same token
         if (this.ws && this.secretToken === token && this.ws.readyState <= WebSocket.OPEN) return; 
@@ -93,7 +97,7 @@ export class WSConnection {
             if (!this.secretToken) return; // user input, connection closing
 
             // Denied by server, closing
-            if (e.code === 4401 || e.code === 4403 || e.code === 4426) {
+            if (e.code === 4401 || e.code === 4403 || e.code === 4426 || e.code === 1006 ) {
                 this.secretToken = undefined;
                 this.options.onStatus?.('denied');
                 return;

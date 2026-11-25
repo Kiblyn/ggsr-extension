@@ -6,6 +6,7 @@ export type UserJSON = {
     country: string;
     icon: string;
     avatar: string;
+    inQueue: boolean;
 };
 
 export class GeoguessrUser {
@@ -15,6 +16,7 @@ export class GeoguessrUser {
         private country: string,
         private icon: string,
         private avatar: string,
+        private inQueue: boolean = false,
         private secretToken?: string,
     ) {}
 
@@ -33,6 +35,7 @@ export class GeoguessrUser {
             country: this.country,
             icon: this.icon,
             avatar: this.avatar,
+            inQueue: this.inQueue,
         };
     }
 
@@ -42,8 +45,17 @@ export class GeoguessrUser {
             json.name,
             json.country,
             json.icon,
-            json.avatar
+            json.avatar,
+            json.inQueue
         );
+    }
+
+    joinQueue():void {
+        this.inQueue = true;
+    }
+
+    leaveQueue():void {
+        this.inQueue = false;
     }
     
     async checkRegistered(): Promise<boolean> {

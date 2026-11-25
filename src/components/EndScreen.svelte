@@ -1,6 +1,5 @@
 <script lang="ts">
-    import { onMount } from "svelte";
-    import { subscribeGame, subscribeGuesses, readUser } from "@/lib/storage";
+    import { readGame, readGuesses, readUser } from "@/lib/storage";
     import type { GameJSON, GuessesJSON } from "@/lib/game";
     import type { UserJSON } from "@/lib/user";
 
@@ -12,35 +11,33 @@
     let startTime = $derived(game?.startTime ?? undefined);
 
     let lastGuessTime = $derived(guesses?.lastGuessTime ?? undefined);
-    let timer = $derived(startTime && lastGuessTime ? lastGuessTime - startTime : 0);
+    let timer = $derived(
+        startTime && lastGuessTime ? lastGuessTime - startTime : 0,
+    );
     let minutes = $derived(Math.floor(timer / 60));
-    let seconds = $derived((timer % 60).toFixed(0));
+    let seconds = $derived(Math.floor(timer % 60));
     let formatted = $derived(`${minutes} MIN, ${seconds} SEC`);
 
-
     let finished = $derived(game?.status === "finished");
-    let victory = $derived(finished && game?.winner === userInfo?.id);
-    let message = $derived(
-        !finished
-            ? null
-            : victory
-              ? "VICTORY"
-              : "DEFEAT",
+    let lost = $derived(finished && game?.winner && game?.winner !== userInfo?.id);
+    let won = $derived(finished && game?.winner && game?.winner === userInfo?.id);
+    let draw = $derived(finished && !game?.winner);
+    let message = $derived(!finished ? "" : (won ? "VICTORY" : lost ? "DEFEAT" : draw ? "DRAW" : ""));
+    let loser = $derived(won ? "OPPONENT" : "YOU");
+    let timeOrInfo = $derived(
+        game?.statusInfo === "missed"
+            ? `${loser} MISSED A 5K`
+            : won
+              ? formatted
+              : lost
+                ? "TOO SLOW"
+                : "",
     );
 
     onMount(async () => {
         userInfo = await readUser();
-    });
-
-    $effect(() => {
-        return subscribeGame(seedToken, (g) => {
-            game = g;
-        });
-    });
-    $effect(() => {
-        return subscribeGuesses(seedToken, (g) => {
-            guesses = g;
-        });
+        game = await readGame(seedToken);
+        guesses = await readGuesses(seedToken);
     });
     $effect(() => {
         console.log("[EndScreen]", { seedToken, status: game?.status, game });
@@ -48,10 +45,16 @@
 </script>
 
 {#if finished}
-    <div class ="ggsr_results_container">
-        <div class="ggsr_result_label ggsr_{victory ? 'victory' : 'defeat'}_label">{message}</div>
+    <div class="ggsr_results_container">
+        <div
+            class="ggsr_result_label ggsr_{won
+                ? 'victory'
+                : 'defeat'}_label"
+        >
+            {message}
+        </div>
         <hr class="ggsr_result_divider" />
-        <p class="ggsr_result_time">{formatted}</p>
+        <p class="ggsr_result_time">{timeOrInfo}</p>
     </div>
 {/if}
 

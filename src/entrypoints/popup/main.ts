@@ -1,11 +1,11 @@
 import { mount } from 'svelte';
 
-import App from './App.svelte';
+import Menu from '@/components/Menu.svelte';
 
-import './app.css';
+import './main.css';
 
-const app = mount(App, {
-  target: document.getElementById('app')!,
+const menu = mount(Menu, {
+  target: document.getElementById('menu')!,
 });
 
-export default app;
+export default menu;

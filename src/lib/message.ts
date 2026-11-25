@@ -1,11 +1,15 @@
 import { defineExtensionMessaging } from '@webext-core/messaging';
 
 interface ProtocolMap {
-    startSignup(): { success: boolean; msg: string };
+    signIn(): { success: boolean; msg: string };
     completeSignup(): { success: boolean; msg: string };
 
     guess(data: { seedToken: string; guessData: GuessData }): { success: boolean; msg: string };
+    chat(data: { seedToken: string; chatData: ChatMessageData }): { success: boolean; msg: string };
+    drawVote(data: { seedToken: string }): { success: boolean; msg: string };
+
     joinQueue(): { success: boolean; msg: string };
+    logout(): { success: boolean; msg: string };
     leaveQueue(): { success: boolean; msg: string };
 
     timerEnded(seedToken: string): void;
@@ -13,8 +17,8 @@ interface ProtocolMap {
 
 export const { sendMessage, onMessage } = defineExtensionMessaging<ProtocolMap>();
 
-export type ClientMessage = ServerConnect | ServerDisconnect | Guess | JoinQueue | LeaveQueue | GameStart | FetchGame | SeedChange | DrawVote | Forfeit | Ping | Pong;
-export type ServerMessage = ServerDisconnect | MatchFound | GameState | Ping |Pong;
+export type ClientMessage = ServerConnect | ServerDisconnect | Guess | ChatMessage | JoinQueue | LeaveQueue | GameStart | FetchGame | SeedChange | DrawVote | Ping | Pong;
+export type ServerMessage = ServerDisconnect | MatchFound | ChatHistory | GameState | Ping | Pong;
 
 export interface ServerConnect {
     t: "serverConnect";
@@ -37,6 +41,25 @@ export interface Guess {
     guessData: GuessData;
 }
 
+export interface ChatMessageData {
+    playerId: string;
+    msgType: string;
+    content: string;
+    time: number;
+}
+
+export interface ChatMessage {
+    t: "chatMessage";
+    seedToken: string;
+    chatData: ChatMessageData;
+}
+
+export interface ChatHistory {
+    t: "chatHistory";
+    seedToken: string;
+    messages: ChatMessageData[];
+}
+
 export interface MatchFound {
     t: "matchFound";
     gameData: GameData;
@@ -55,10 +78,12 @@ export interface PlayerData {
 export interface GameData {
     id: string;
     status: string;
+    statusInfo: string;
     winner: string;
     roundCount: number;
     overtimeEnd: number;
     opponentCurrentRound: number;
+    opponentScores: number[];
     opponentInfo: PlayerData;
 }
 
@@ -92,11 +117,6 @@ export interface SeedChange {
 
 export interface DrawVote {
     t: "drawVote";
-    seedToken: string;
-}
-
-export interface Forfeit {
-    t: "forfeit";
     seedToken: string;
 }
 
