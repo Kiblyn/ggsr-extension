@@ -11,7 +11,7 @@ import { onMessage,
 import { WSConnection } from '@/lib/connection';
 import { GeoguessrUser } from '@/lib/user';
 import { Guesses } from '@/lib/game';
-import { readGuesses, writeGuesses, readAndUpdateGame, writeToken, writeUser, writeChat } from '@/lib/storage';
+import { readGuesses, writeGuesses, readAndUpdateGame, writeToken, writeUser, readChat, writeChat } from '@/lib/storage';
 
 const SERVER_URL = import.meta.env.WXT_SERVER_URL;
 const WS_URL = import.meta.env.WXT_WS_URL;
@@ -56,6 +56,14 @@ const WS_CLIENT = new WSConnection({
                 const chatHistory: ChatHistory = message;
                 console.log('Received chat history:', JSON.stringify(chatHistory));
                 await writeChat(chatHistory.seedToken, chatHistory.messages);
+                break;
+            }
+            case 'chatMessage': {
+                const chatMessage: ChatMessage = message;
+                console.log('Received chat message:', JSON.stringify(chatMessage));
+                const chatLog = await readChat(chatMessage.seedToken) || [];
+                chatLog.push(chatMessage.chatData);
+                await writeChat(chatMessage.seedToken, chatLog);
                 break;
             }
             case 'matchFound': {

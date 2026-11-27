@@ -28,6 +28,7 @@
     "wxt": "^0.21.3"
   },
   "dependencies": {
+    "@webext-core/match-patterns": "^2.0.1",
     "@webext-core/messaging": "^4.0.1"
   }
 }

@@ -29,21 +29,10 @@
         keybinds = JSON.parse(window.localStorage.getItem(`__GEOGUESSR_KEY_BINDINGS__${userInfo.id}`) ?? 'null');
     });
 
-    $effect(() => {
-        return subscribeGame(seedToken, (g) => {
-            game = g;
-        });
-    });
-    $effect(() => {
-        return subscribeGuesses(seedToken, (g) => {
-            guesses = g;
-        });
-    });
-    $effect(() => {
-        return subscribeChat(seedToken, (c) => {
-            chat = c;
-        });
-    });
+    $effect(() => {return subscribeGame(seedToken, (g) => {game = g;}); });
+    $effect(() => {return subscribeGuesses(seedToken, (g) => {guesses = g;});});
+    $effect(() => {return subscribeChat(seedToken, (c) => {chat = c;});});
+    
     $effect(() => {
         const interval = setInterval(() => {
             now = (performance.timeOrigin + performance.now()) / 1000;
@@ -196,7 +185,7 @@
                 chatActive = false;
                 break;
             case "Enter":
-                if (!userInfo?.id || !chatInput) return;
+                if (!userInfo?.id || !chatInput || !chatInput.trim()) return;
                 const chatData: ChatMessageData = { playerId: userInfo.id, msgType: "text", content: chatInput, time: timer };
                 const { success, msg } = await sendMessage("chat", { seedToken, chatData });
                 if (!success) console.error(msg);
@@ -366,60 +355,62 @@
         </div>
     </div>
 {/if}
-{#if gameStarted}
-    <aside class="ggsr_chat">
-        <div class="ggsr_chat_container">
-            <div class="ggsr_chat_log">
-                <div class="ggsr_chat_log_root" class:ggsr_active={chatActive}>
-                    <div class="ggsr_chat_scroll_container">
-                        {#each [...visibleMessages].reverse() as message, index (index)}
-                        <div class="ggsr_message_container" class:ggsr_self={message.playerId === userInfo?.id}>
-                            <div class="ggsr_message_icon">
-                                <img
-                                    class="ggsr_message_icon_img"
-                                    alt=""
-                                    loading="lazy"
-                                    decoding="async"
-                                    src="{message.playerId === userInfo?.id ? userIcon : opponentIcon}"
-                                />
-                            </div>
-                            <div class="ggsr_message_content">
-                                <span class="ggsr_message_name">{message.playerId === userInfo?.id ? "You" : opponentName}</span>
-                                <span class="ggsr_message_text">{message.content}</span>
-                            </div>
-                        </div>
-                        {/each}
-                    </div>
-                </div>
-            </div>
-            <div class="ggsr_chat_input" bind:this={chatEl}>
-                <div class="ggsr_chat_input_root" class:ggsr_active={chatActive}>
-                    <button class="ggsr_chat_collapsed_button" class:ggsr_hidden={chatActive} onclick={openChat}>
-                        <img
-                            class="ggsr_chat_icon"
-                            alt=""
-                            width="24"
-                            height="24"
-                            loading="lazy"
-                            decoding="async"
-                            src="/static/_start/chat-and-emote-icon-BSl9qY05.svg"
-                        />
-                    </button>
-                    <div class="ggsr_chat_input_container">
-                        <div class="ggsr_text_input_container">
-                            <input class="ggsr_text_input" bind:this={inputEl} bind:value={chatInput} type="text"
-                                    placeholder="Type a message..." onkeydown={(e) => handleChatInput(e.key)}
+<aside class="ggsr_chat">
+    <div class="ggsr_chat_container">
+        <div class="ggsr_chat_log">
+            <div class="ggsr_chat_log_root" class:ggsr_active={chatActive}>
+                <div class="ggsr_chat_scroll_container">
+                    {#each [...visibleMessages].reverse() as message, index (index)}
+                    <div class="ggsr_message_container" class:ggsr_self={message.playerId === userInfo?.id}>
+                        <div class="ggsr_message_icon">
+                            <img
+                                class="ggsr_message_icon_img"
+                                alt=""
+                                loading="lazy"
+                                decoding="async"
+                                src="{message.playerId === userInfo?.id ? userIcon : opponentIcon}"
                             />
                         </div>
+                        <div class="ggsr_message_content">
+                            <span class="ggsr_message_name">{message.playerId === userInfo?.id ? "You" : opponentName}</span>
+                            <span class="ggsr_message_text">{message.content}</span>
+                        </div>
                     </div>
-                    <div class="ggsr_chat_actions">
-                        {#if !hasVotedDraw}<button title="Draw vote" class="ggsr_chat_action_button" onclick={handleDrawVote}>Draw vote</button>{/if}
-                        <!-- <button title="Seed change" class="ggsr_chat_action_button">Seed change</button> -->
-                    </div>
+                    {/each}
                 </div>
             </div>
         </div>
-    </aside>
+        <div class="ggsr_chat_input" bind:this={chatEl}>
+            <div class="ggsr_chat_input_root" class:ggsr_active={chatActive}>
+                <button class="ggsr_chat_collapsed_button" class:ggsr_hidden={chatActive} onclick={openChat}>
+                    <img
+                        class="ggsr_chat_icon"
+                        alt=""
+                        width="24"
+                        height="24"
+                        loading="lazy"
+                        decoding="async"
+                        src="/static/_start/chat-and-emote-icon-BSl9qY05.svg"
+                    />
+                </button>
+                <div class="ggsr_chat_input_container">
+                    <div class="ggsr_text_input_container">
+                        <input class="ggsr_text_input" bind:this={inputEl} bind:value={chatInput} type="text"
+                                placeholder="Type a message..." onkeydown={(e) => handleChatInput(e.key)}
+                        />
+                    </div>
+                </div>
+                <div class="ggsr_chat_actions">
+                    {#if gameStarted}
+                        {#if !hasVotedDraw}<button title="Draw vote" class="ggsr_chat_action_button" onclick={handleDrawVote}>Draw vote</button>{/if}
+                        <!-- <button title="Seed change" class="ggsr_chat_action_button">Seed change</button> -->
+                    {/if}
+                </div>
+            </div>
+        </div>
+    </div>
+</aside>
+{#if gameStarted}
     <div class="ggsr_match_container" style:--round-count={roundCount}>
         <div class="ggsr_top_info" style="">
             <span class="ggsr_match_info" style="text-align: left;"
@@ -491,6 +482,7 @@
         pointer-events: none;
         position: absolute;
         align-items: flex-end;
+        z-index: 101;
         bottom: var(--ggsr-chat-bottom);
     }
     .ggsr_chat_container {
@@ -869,7 +861,7 @@
         );
     }
     .ggsr_end_overlay_content {
-        width: 50%;
+        width: 100%;
         height: 50%;
         align-items: center;
         display: flex;

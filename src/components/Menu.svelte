@@ -7,9 +7,7 @@
 
 	let userInfo = $state<UserJSON | null>(null);
 	$effect(() => {
-		return subscribeUser('', (user) => {
-			userInfo = user;
-		});
+		return subscribeUser((readInfo) => {userInfo = readInfo;});
 	});
     let userIcon = $derived(
         userInfo?.icon

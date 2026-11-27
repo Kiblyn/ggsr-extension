@@ -8,7 +8,8 @@ export const gameKey = (seed: string) => `local:game:${seed}` as const;
 export const guessesKey = (seed: string) => `local:guesses:${seed}` as const;
 export const chatKey = (seed: string) => `local:chat:${seed}` as const;
 export const tokenKey = (id: string) => `local:token:${id}` as const;
-export const userKey = 'local:currentUser'
+
+export const currentUser = storage.defineItem<UserJSON | null>('local:currentUser', { 'fallback': null })
 
 export const readGame = (seed: string) => storage.getItem<GameJSON>(gameKey(seed))
 export const writeGame = (seed: string, game: GameJSON) => storage.setItem(gameKey(seed), game)
@@ -47,9 +48,9 @@ export const readAndUpdateGame = async (gameData: GameData, startTime?: number):
 export const readToken = (id: string) => storage.getItem<string>(tokenKey(id))
 export const writeToken = (id: string, token: string) => storage.setItem(tokenKey(id), token)
 
-export const readUser = () => storage.getItem<UserJSON>(userKey)
-export const writeUser = (user: UserJSON | null) => storage.setItem(userKey, user)
-export const subscribeUser = (seed: string, callback: (user: UserJSON | null) => void) => {
+export const readUser = () => currentUser.getValue()
+export const writeUser = (user: UserJSON | null) => currentUser.setValue(user)
+export const subscribeUser = (callback: (user: UserJSON | null) => void) => {
     readUser().then(callback);
-    return storage.watch<UserJSON>(userKey, (next) => callback(next));
+    return currentUser.watch((next) => callback(next));
 };

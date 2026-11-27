@@ -14,7 +14,7 @@
     let now =  $state((performance.timeOrigin + performance.now()) / 1000);
     let startTime = $derived(game?.startTime);
     let remaining = $derived(startTime ? Math.max(0, startTime - now - START_DELAY) : null);
-    let expired = $derived(remaining === 0);
+    let expired = $state(false);
 
     $effect(() => {
         const interval = setInterval(() => {
@@ -24,7 +24,8 @@
     });
 
     $effect(() => {
-        if (expired) {
+        if (!expired && remaining === 0) {
+            expired = true;
             sendMessage('timerEnded', seedToken);
         }
     });
@@ -79,8 +80,9 @@
     margin-left: 0.5em;
 }
 .ggsr_start_screen {
-    top: 0;
-    left: 0;
+    position: absolute;
+    z-index: 100;
+    background: linear-gradient( 180deg, var(--ds-color-purple-100) 0%, var(--ds-color-black-100) 100% );
     width: 100%;
     height: 100%;
     display: flex;

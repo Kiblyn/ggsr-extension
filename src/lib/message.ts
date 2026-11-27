@@ -18,7 +18,7 @@ interface ProtocolMap {
 export const { sendMessage, onMessage } = defineExtensionMessaging<ProtocolMap>();
 
 export type ClientMessage = ServerConnect | ServerDisconnect | Guess | ChatMessage | JoinQueue | LeaveQueue | GameStart | FetchGame | SeedChange | DrawVote | Ping | Pong;
-export type ServerMessage = ServerDisconnect | MatchFound | ChatHistory | GameState | Ping | Pong;
+export type ServerMessage = ServerDisconnect | MatchFound | ChatHistory | ChatMessage | GameState | Ping | Pong;
 
 export interface ServerConnect {
     t: "serverConnect";
