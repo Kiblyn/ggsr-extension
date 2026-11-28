@@ -1,4 +1,4 @@
-import { readToken } from '@/lib/storage';
+import { tokenStorage } from '@/lib/storage';
 
 export type UserJSON = {
     id: string;
@@ -62,7 +62,7 @@ export class GeoguessrUser {
         // Check if the user has a token already saved
         if (this.secretToken) return true;
 
-        const secretToken = await readToken(this.id);
+        const secretToken = await tokenStorage.read(this.id);
         if (!secretToken) return false;
         this.secretToken = secretToken;
         

@@ -1,14 +1,16 @@
 <script lang="ts">
-	import { subscribeUser } from '@/lib/storage';
-	import { sendMessage } from '@/lib/message';
+	import { userStorage, userCountStorage } from '@/lib/storage';
+	import { sendMessage, type UserCount } from '@/lib/message';
 	import type { UserJSON } from "@/lib/user";
 
 	import logoutIcon from '@/assets/logout.svg';
 
+	let userCount = $state<UserCount | null>(null);
+	$effect(() => {return userCountStorage.watch((readCount) => {userCount = readCount;});});
+
 	let userInfo = $state<UserJSON | null>(null);
-	$effect(() => {
-		return subscribeUser((readInfo) => {userInfo = readInfo;});
-	});
+	$effect(() => {return userStorage.watch((readInfo) => {userInfo = readInfo;});});
+
     let userIcon = $derived(
         userInfo?.icon
             ? `https://www.geoguessr.com/images/resize:fit:64:0/gravity:ce/plain/${userInfo?.icon}`
@@ -77,9 +79,28 @@
 		</div>
 		<div class="logo-duels">DUELS</div>
 	</div>
+	{#if userInfo && userCount}
+	<div class="ggsr-user-count">
+		<span class="ggsr-online-count">Online: {userCount.online ?? 0}</span>
+		<span class="ggsr-inqueue-count">In Queue: {userCount.inQueue ?? 0}</span>
+		<span class="ggsr-ingame-count">In Game: {userCount.inGame ?? 0}</span>
+	</div>
+	{/if}
 </main>
 
 <style>
+	.ggsr-user-count {
+		position: absolute;
+		bottom: 0;
+		width: 100%;
+		height: 6em;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-end;
+		justify-content: flex-end;
+		margin-right: 0.5em;
+		padding: 0.2em;
+	}
 	.ggsr-menu {
 		position:absolute;
 		top:0;

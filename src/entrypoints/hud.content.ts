@@ -1,7 +1,6 @@
 import { mount, unmount } from 'svelte';
 import MatchHUD from '@/components/MatchHUD.svelte';
 import EndScreen from '@/components/EndScreen.svelte';
-import StartScreen from '@/components/StartScreen.svelte';
 
 import { MatchPattern } from '@webext-core/match-patterns'
 
@@ -49,19 +48,7 @@ export default defineContentScript({
             onRemove: (app) => app && unmount(app),
         });
 
-        const start = createIntegratedUi(ctx, {
-            tag: `${__EXT_NAME__}-start`,
-            position: 'inline',
-            anchor: '._root_1933d_3',
-            append: 'before',
-            onMount: (container) => {
-                return mount(StartScreen, { target: container, props: { seedToken } })
-            },
-            onRemove: (app) => app && unmount(app),
-        });
-
         const observer = new MutationObserver(ensureMounted([
-            { anchor: '._root_1933d_3', ui: start },
             { anchor: 'main[class^="_layout_"]', ui: hud },
             { anchor: '[class^="_overlayContents_"]', ui: end }
         ]));
@@ -69,14 +56,12 @@ export default defineContentScript({
         ctx.addEventListener(window, 'wxt:locationchange', (e) => {
             const newUrl = e.newUrl.href;
             if (!urlPatterns.some(p => p.includes(newUrl)) || !newUrl.includes('ggsr-duels')) {
-                start.remove();
                 hud.remove();
                 end.remove();
             }
         });
         ctx.onInvalidated(() => {
             observer.disconnect();
-            start.remove();
             hud.remove();
             end.remove();
         });

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { readGame, readGuesses, readUser } from "@/lib/storage";
+    import { gameStorage, userStorage, guessesStorage } from "@/lib/storage";
     import type { GameJSON, GuessesJSON } from "@/lib/game";
     import type { UserJSON } from "@/lib/user";
 
@@ -35,9 +35,9 @@
     );
 
     onMount(async () => {
-        userInfo = await readUser();
-        game = await readGame(seedToken);
-        guesses = await readGuesses(seedToken);
+        userInfo = await userStorage.read();
+        game = await gameStorage.read(seedToken);
+        guesses = await guessesStorage.read(seedToken);
     });
     $effect(() => {
         console.log("[EndScreen]", { seedToken, status: game?.status, game });

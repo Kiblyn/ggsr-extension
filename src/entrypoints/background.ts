@@ -7,24 +7,16 @@ import { onMessage,
     type MatchFound,
     type ChatMessage,
     type ChatHistory,
-    type DrawVote} from '@/lib/message';
+    type DrawVote,
+    type UserCountUpdate, 
+    type ServerDisconnect} from '@/lib/message';
 import { WSConnection } from '@/lib/connection';
 import { GeoguessrUser } from '@/lib/user';
 import { Guesses } from '@/lib/game';
-import { readGuesses, writeGuesses, readAndUpdateGame, writeToken, writeUser, readChat, writeChat } from '@/lib/storage';
+import { cleanUpStorage, guessesStorage, chatStorage, userStorage, userCountStorage, tokenStorage, readAndUpdateGame } from '@/lib/storage';
 
 const SERVER_URL = import.meta.env.WXT_SERVER_URL;
 const WS_URL = import.meta.env.WXT_WS_URL;
-
-const openOrFocusTab = async (url: string, params: string) => {
-    const tabs = await browser.tabs.query({ url: `${url}*` });
-    const tabFound = tabs.find(tab => tab.url?.includes(params));
-    if (tabFound?.id != undefined) {
-        await browser.tabs.update(tabFound.id, { active: true });
-    } else {
-        await browser.tabs.create({ url: params ? `${url}?${params}` : url, active: true });
-    }
-};
 
 const WS_CLIENT = new WSConnection({
     url: WS_URL,
@@ -33,9 +25,16 @@ const WS_CLIENT = new WSConnection({
         // Handle the received WebSocket message here
         switch (message.t) {
             case 'serverDisconnect':
-                console.log('Server disconnected:', message.msg);
+                const serverDisconnect: ServerDisconnect = message;
+                console.log('Server disconnected:', serverDisconnect.msg);
                 WS_CLIENT.close();
                 break;
+            case 'userCountUpdate': {
+                const userCountUpdate: UserCountUpdate = message;
+                console.log('Received user count update:', JSON.stringify(userCountUpdate.userCount));
+                await userCountStorage.write(userCountUpdate.userCount);
+                break;
+            }
             case 'gameState': {
                 const gameState: GameState = message;
                 console.log('Received game state:', JSON.stringify(gameState));
@@ -55,15 +54,15 @@ const WS_CLIENT = new WSConnection({
             case 'chatHistory': {
                 const chatHistory: ChatHistory = message;
                 console.log('Received chat history:', JSON.stringify(chatHistory));
-                await writeChat(chatHistory.seedToken, chatHistory.messages);
+                await chatStorage.write(chatHistory.messages, chatHistory.seedToken);
                 break;
             }
             case 'chatMessage': {
                 const chatMessage: ChatMessage = message;
                 console.log('Received chat message:', JSON.stringify(chatMessage));
-                const chatLog = await readChat(chatMessage.seedToken) || [];
+                const chatLog = await chatStorage.read(chatMessage.seedToken) || [];
                 chatLog.push(chatMessage.chatData);
-                await writeChat(chatMessage.seedToken, chatLog);
+                await chatStorage.write(chatLog, chatMessage.seedToken);
                 break;
             }
             case 'matchFound': {
@@ -72,10 +71,16 @@ const WS_CLIENT = new WSConnection({
                 const startTime = (performance.timeOrigin + performance.now())/1000 + matchFound.startIn;
                 const game = await readAndUpdateGame(matchFound.gameData, startTime);
                 if (!game) return;
-                await writeGuesses(game.id, new Guesses(startTime).toJSON());
-                await openOrFocusTab('https://www.geoguessr.com/challenge/' + game.id, 'ggsr-duels');
+                await guessesStorage.write(new Guesses(startTime).toJSON(), game.id);
                 currentUser?.leaveQueue();
-                if (currentUser) await writeUser(currentUser.toJSON());
+                if (currentUser) await userStorage.write(currentUser.toJSON());
+                const res = await fetch(`https://www.geoguessr.com/api/v3/challenges/${game.id}`, { method: 'POST' });
+                if (!res.ok) {
+                    console.error(`Failed to start challenge: ${game.id}`);
+                    return;
+                }
+                console.log(`Started challenge: ${game.id}`, JSON.stringify(res));
+                await browser.tabs.create({ 'url': `https://www.geoguessr.com/challenge/${game.id}?ggsr-duels`, active: true });
                 break;
             }
             case 'ping':
@@ -119,11 +124,13 @@ const checkUser: (needsToken: boolean) => Promise<{ success: boolean; msg: strin
     if (needsToken && !await currentUser.checkRegistered()) {
         return { success: false, msg: 'Not registered, sign up first.' };
     }
-    if (needsToken) await writeUser(currentUser.toJSON());
+    if (needsToken) await userStorage.write(currentUser.toJSON());
     return { success: true, msg: 'User is valid.'};
 }
 
 export default defineBackground(() => {
+
+    cleanUpStorage();
 
     onMessage('signIn', async () => {
         let userCheck = await checkUser(true);
@@ -154,7 +161,7 @@ export default defineBackground(() => {
             const res = await fetch(`${SERVER_URL}/signup/submit?id=${userId}`, { method: 'POST' });
             const data = res.ok ? await res.json() : null;
             if (data?.secretToken) {
-                await writeToken(userId, data.secretToken);
+                await tokenStorage.write(data.secretToken, userId);
                 const userCheck = await checkUser(true);
                 if (!userCheck.success) return { success: false, msg: userCheck.msg };
                 WS_CLIENT.open(data.secretToken);
@@ -177,7 +184,7 @@ export default defineBackground(() => {
             return { success: false, msg: 'Network Error, failed to join queue: ' + error };
         }
         currentUser!.joinQueue();
-        await writeUser(currentUser!.toJSON());
+        await userStorage.write(currentUser!.toJSON());
         return { success: true, msg: "Joined queue" };
     });
 
@@ -188,11 +195,11 @@ export default defineBackground(() => {
             WS_CLIENT.open(currentUser!.getSecretToken()!)
             const guess: Guess = {t: 'guess', seedToken, guessData };
             WS_CLIENT.send(guess);
-            const guessesJSON = await readGuesses(seedToken);
+            const guessesJSON = await guessesStorage.read(seedToken);
             if (guessesJSON) {
                 const guesses = Guesses.fromJSON(guessesJSON);
                 guesses.addGuess(guessData);
-                await writeGuesses(seedToken, guesses.toJSON());
+                await guessesStorage.write(guesses.toJSON(), seedToken);
             }
         } catch (error) {
             return { success: false, msg: 'Network Error, failed to send guess: ' + error };
@@ -237,7 +244,7 @@ export default defineBackground(() => {
             return { success: false, msg: 'Network Error, failed to leave queue: ' + error };
         }
         currentUser!.leaveQueue();
-        await writeUser(currentUser!.toJSON());
+        await userStorage.write(currentUser!.toJSON());
         return { success: true, msg: "Left queue" };
     });
 
@@ -252,19 +259,15 @@ export default defineBackground(() => {
         return { success: true, msg: "Logged out" };
     });
 
-    onMessage('timerEnded', async ({ data: seedToken }) => {
-        const res = await fetch(`https://www.geoguessr.com/api/v3/challenges/${seedToken}`, { method: 'POST' });
-        if (!res.ok) {
-            console.error(`Failed to start challenge: ${seedToken}`);
-            return;
-        }
-        const queriedTabs = await browser.tabs.query({ url: `*://*.geoguessr.com/*challenge/${seedToken}*` });
-        const matchingTabs = queriedTabs.filter(tab => tab.url?.includes('ggsr-duels') && tab.id !== undefined);
-        await Promise.all(matchingTabs.map((tab) => browser.tabs.reload(tab.id)));
-        const firstTab = matchingTabs[0];
-        if (firstTab) await browser.tabs.update(firstTab.id, { active: true });
-
-    });
+    // onMessage('finishSeed', async ({ data: { seedToken } }) => {
+    //     try {
+    //         const userCheck = await checkUser(true);
+    //         if (!userCheck.success) return { success: false, msg: userCheck.msg };
+    //     } catch (error) {
+    //         return { success: false, msg: 'Network Error, failed to finish seed: ' + error };
+    //     }
+    //     return { success: true, msg: "Seed finished" };
+    // });
 
     browser.runtime.onSuspend.addListener(() => {
         WS_CLIENT.close();
