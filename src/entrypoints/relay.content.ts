@@ -1,5 +1,5 @@
 import { sendMessage, type GuessData} from '@/lib/message';
-import { readGuesses } from '@/lib/storage'
+import { guessesStorage } from '@/lib/storage'
 
 export default defineContentScript({
     matches: ['*://*.geoguessr.com/*/challenge/*', '*://*.geoguessr.com/challenge/*'],
@@ -12,7 +12,7 @@ export default defineContentScript({
 					const { success, msg } = await sendMessage('completeSignup');
 					console.log('Completing signup:', success ? 'success' : 'failure', msg);
 				} else if (params.includes('ggsr-duels')) {
-					const guessesJSON = await readGuesses(seedToken)
+					const guessesJSON = await guessesStorage.read(seedToken)
 					if (!guessesJSON) {
 						console.error('Game not found for seedToken:', seedToken);
 						return;
