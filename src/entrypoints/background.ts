@@ -9,14 +9,26 @@ import { onMessage,
     type ChatHistory,
     type DrawVote,
     type UserCountUpdate, 
-    type ServerDisconnect} from '@/lib/message';
+    type ServerDisconnect,
+    type Path} from '@/lib/message';
 import { WSConnection } from '@/lib/connection';
 import { GeoguessrUser } from '@/lib/user';
 import { Guesses } from '@/lib/game';
-import { cleanUpStorage, guessesStorage, chatStorage, userStorage, userCountStorage, tokenStorage, readAndUpdateGame } from '@/lib/storage';
+import { cleanUpStorage, guessesStorage, chatStorage, userStorage, userCountStorage, tokenStorage, readAndUpdateGame, gameStorage } from '@/lib/storage';
 
 const SERVER_URL = import.meta.env.WXT_SERVER_URL;
 const WS_URL = import.meta.env.WXT_WS_URL;
+
+// const listeners = new Set<(msg: ServerMessage) => void>();
+
+// export function waitFor<T extends ServerMessage>(match: (msg: ServerMessage) => msg is T): Promise<T> {
+//   return new Promise<T>((resolve, reject) => {
+//     const done = () => { clearTimeout(timer); listeners.delete(onMsg); };
+//     const onMsg = (msg: ServerMessage) => { if (match(msg)) { done(); resolve(msg); } };
+//     const timer = setTimeout(() => { done(); reject(new Error('timeout')); }, 5000);
+//     listeners.add(onMsg);
+//   });
+// }
 
 const WS_CLIENT = new WSConnection({
     url: WS_URL,
@@ -33,6 +45,17 @@ const WS_CLIENT = new WSConnection({
                 const userCountUpdate: UserCountUpdate = message;
                 console.log('Received user count update:', JSON.stringify(userCountUpdate.userCount));
                 await userCountStorage.write(userCountUpdate.userCount);
+                break;
+            }
+            case 'rating': {
+                const ratingUpdate = message;
+                console.log('Received rating update:', JSON.stringify(ratingUpdate));
+                currentUser?.updateRating(ratingUpdate.rating);
+                const user = await userStorage.read();
+                if (user) {
+                    user.rating = ratingUpdate.rating;
+                    await userStorage.write(user);
+                }
                 break;
             }
             case 'gameState': {
@@ -97,9 +120,9 @@ const WS_CLIENT = new WSConnection({
         switch(status) {
             case 'denied':
                 console.error("Couldn't access the server, denied.");
-                await browser.storage.local.remove('currentUser');
-                if (currentUser?.getId()) await browser.storage.local.remove(`token:${currentUser.getId()}`);
-                currentUser = null;
+                // await browser.storage.local.remove('currentUser');
+                // if (currentUser?.getId()) await browser.storage.local.remove(`token:${currentUser.getId()}`);
+                // currentUser = null;
                 break;
             default:
                 console.log('WS status changed: '+ status);
@@ -192,9 +215,13 @@ export default defineBackground(() => {
         try {
             const userCheck = await checkUser(true);
             if (!userCheck.success) return { success: false, msg: userCheck.msg };
-            WS_CLIENT.open(currentUser!.getSecretToken()!)
-            const guess: Guess = {t: 'guess', seedToken, guessData };
-            WS_CLIENT.send(guess);
+            const game = await gameStorage.read(seedToken);
+            if (!game) return { success: false, msg: 'No active game found' };
+            if (game.status !== 'finished') {
+                WS_CLIENT.open(currentUser!.getSecretToken()!)
+                const guess: Guess = {t: 'guess', seedToken, guessData };
+                WS_CLIENT.send(guess);
+            }
             const guessesJSON = await guessesStorage.read(seedToken);
             if (guessesJSON) {
                 const guesses = Guesses.fromJSON(guessesJSON);
@@ -257,6 +284,43 @@ export default defineBackground(() => {
             return { success: false, msg: 'Network Error, failed to logout: ' + error };
         }
         return { success: true, msg: "Logged out" };
+    });
+
+    onMessage('getPaths', async ({ data: { gameId } }) => {
+        try {
+            const res = await fetch(`${SERVER_URL}/paths?gameId=${gameId}`, {
+                signal: AbortSignal.timeout(5000)
+            });
+            const data = res.ok ? await res.json() : null;
+            const parsedData: Record<string, string[][]> = data?.paths ?? {};
+            const [p1Data, p2Data] = Object.entries(parsedData)
+            if (!p1Data || !p2Data) return null;
+            const [p1Id, p1Paths] = p1Data;
+            const [_, p2Paths] = p2Data;
+            const userCheck = await checkUser(false);
+            if (!userCheck.success) return [p1Paths, p2Paths];
+
+            return p1Id === currentUser!.getId()! ? [p1Paths, p2Paths] : [p2Paths, p1Paths];
+        } catch (error) {
+            return null;
+        }
+    });
+
+    onMessage('sendPath', async ({ data: { gameId, encodedPath } }) => {
+        try {
+            const userCheck = await checkUser(true);
+            if (!userCheck.success) return { success: false, msg: userCheck.msg };
+            const game = await gameStorage.read(gameId);
+            if (game?.status !== 'finished') {
+                WS_CLIENT.open(currentUser!.getSecretToken()!)
+                const path: Path = { t: 'path', seedToken: gameId, encodedPath };
+                WS_CLIENT.send(path);
+                return { success: true, msg: "Path sent" };
+            }
+            return { success: false, msg: 'No active game found' };
+        } catch (error) {
+            return { success: false, msg: 'Network Error, failed to send path: ' + error };
+        }
     });
 
     // onMessage('finishSeed', async ({ data: { seedToken } }) => {

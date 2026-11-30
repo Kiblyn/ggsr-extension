@@ -1,5 +1,5 @@
 import { mount, unmount } from 'svelte';
-import MatchHUD from '@/components/MatchHUD.svelte';
+import DuelsMain from '@/components/DuelsMain.svelte';
 import EndScreen from '@/components/EndScreen.svelte';
 
 import { MatchPattern } from '@webext-core/match-patterns'
@@ -27,14 +27,14 @@ export default defineContentScript({
             }
         };}
 
-        const hud = createIntegratedUi(ctx, {
+        const main = createIntegratedUi(ctx, {
             tag: `${__EXT_NAME__}-HUD`,
             position: 'inline',
             anchor: 'main[class^="_layout_"]',
             append: "first",
             onMount: (container) => {
                 document.querySelector<HTMLElement>('div[class^="_status_"]')?.remove();
-                return mount(MatchHUD, { target: container, props: { seedToken } })
+                return mount(DuelsMain, { target: container, props: { seedToken } })
             },
             onRemove: (app) => app && unmount(app),
         });
@@ -44,25 +44,29 @@ export default defineContentScript({
             position: 'inline',
             anchor: '[class^="_overlayContents_"]',
             append: (anchor, ui) => { anchor.replaceChildren(ui) },
-            onMount: (container) => mount(EndScreen, { target: container, props: { seedToken } }),
+            onMount: (container) => {
+                document.querySelector<HTMLElement>('div[class^="_bottomNew_"]')?.remove();
+                document.querySelector<HTMLElement>('div[class^="_topNew_"]')?.setAttribute('style', 'max-height: none; height:100%;');
+                return mount(EndScreen, { target: container, props: { seedToken } })
+            },
             onRemove: (app) => app && unmount(app),
         });
 
         const observer = new MutationObserver(ensureMounted([
-            { anchor: 'main[class^="_layout_"]', ui: hud },
+            { anchor: 'main[class^="_layout_"]', ui: main },
             { anchor: '[class^="_overlayContents_"]', ui: end }
         ]));
         observer.observe(document.body, { childList: true, subtree: true });
         ctx.addEventListener(window, 'wxt:locationchange', (e) => {
             const newUrl = e.newUrl.href;
             if (!urlPatterns.some(p => p.includes(newUrl)) || !newUrl.includes('ggsr-duels')) {
-                hud.remove();
+                main.remove();
                 end.remove();
             }
         });
         ctx.onInvalidated(() => {
             observer.disconnect();
-            hud.remove();
+            main.remove();
             end.remove();
         });
     }

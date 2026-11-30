@@ -11,6 +11,7 @@ export interface GameJSON {
     opponentCurrentRound: number;
     opponentScores: number[];
     opponentInfo: PlayerData;
+    ratingChange: number;
 }
 export interface GuessesJSON {
     currentRound: number;
@@ -30,6 +31,7 @@ export class Game {
     opponentCurrentRound: number;
     opponentScores: number[];
     opponentInfo: PlayerData;
+    ratingChange: number;
 
     constructor(gameData: GameData, startTime: number) {
         this.id = gameData.id;
@@ -42,6 +44,7 @@ export class Game {
         this.opponentScores = gameData.opponentScores;
         this.opponentInfo = gameData.opponentInfo;
         this.startTime = startTime;
+        this.ratingChange = gameData.ratingChange;
     }
 
     update(gameData: GameData) {
@@ -53,6 +56,7 @@ export class Game {
         this.opponentCurrentRound = gameData.opponentCurrentRound;
         this.opponentScores = gameData.opponentScores;
         this.opponentInfo = gameData.opponentInfo;
+        this.ratingChange = gameData.ratingChange;
         return this;
     }
 
@@ -68,6 +72,7 @@ export class Game {
             opponentCurrentRound: this.opponentCurrentRound,
             opponentScores: this.opponentScores,
             opponentInfo: this.opponentInfo,
+            ratingChange: this.ratingChange
         };
     }
 
@@ -81,7 +86,8 @@ export class Game {
             overtimeEnd: gameData.overtimeEnd,
             opponentCurrentRound: gameData.opponentCurrentRound,
             opponentScores: gameData.opponentScores,
-            opponentInfo: gameData.opponentInfo
+            opponentInfo: gameData.opponentInfo,
+            ratingChange: gameData.ratingChange
         }, gameData.startTime)
     }
 

@@ -42,6 +42,10 @@
     $effect(() => {
         console.log("[EndScreen]", { seedToken, status: game?.status, game });
     });
+
+    function goToResults() {
+        window.location.assign(`https://www.geoguessr.com/results/${seedToken}?ggsr-duels`);
+    }
 </script>
 
 {#if finished}
@@ -55,6 +59,15 @@
         </div>
         <hr class="ggsr_result_divider" />
         <p class="ggsr_result_time">{timeOrInfo}</p>
+    </div>
+    <div class="ggsr_end_screen_buttons">
+        <button
+            class="ggsr_button"
+            onclick={goToResults}><p class="ggsr_button_text">RESULTS</p></button
+        >
+        <!-- <button class="ggsr_button" onclick={playAgain}>
+            <p class="ggsr_button_text">PLAY AGAIN</p>
+        </button> -->
     </div>
 {/if}
 
@@ -110,5 +123,34 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
+    }
+    .ggsr_button {
+        background-color: var(--ds-color-black-80);
+        color: var(--ds-color-white-100);
+        border: none;
+        border-radius: 1rem;
+        cursor: pointer;
+        font-weight: 700;
+        line-height: 1;
+        width: 10em;
+        height: 3em;
+        transition: background-color 0.3s ease;
+        container-type: size;
+    }
+    .ggsr_button:hover {
+        background-color: var(--ds-color-black-100);
+    }
+    .ggsr_button_text {
+        font-size: 50cqh;
+        line-height: 1;
+    }
+    .ggsr_end_screen_buttons {
+        width: 100%;
+        margin-top: 4rem;
+        height: 20%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10%;
     }
 </style>

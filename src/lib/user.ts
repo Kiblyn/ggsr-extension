@@ -7,9 +7,11 @@ export type UserJSON = {
     icon: string;
     avatar: string;
     inQueue: boolean;
+    rating: number | undefined;
 };
 
 export class GeoguessrUser {
+
     constructor(
         private id: string,
         private name: string,
@@ -17,6 +19,7 @@ export class GeoguessrUser {
         private icon: string,
         private avatar: string,
         private inQueue: boolean = false,
+        private rating?: number,
         private secretToken?: string,
     ) {}
 
@@ -28,6 +31,10 @@ export class GeoguessrUser {
         return this.secretToken;
     }
 
+    updateRating(newRating: number): void {
+        this.rating = newRating;
+    }
+
     toJSON(): UserJSON {
         return {
             id: this.id,
@@ -36,6 +43,7 @@ export class GeoguessrUser {
             icon: this.icon,
             avatar: this.avatar,
             inQueue: this.inQueue,
+            rating: this.rating,
         };
     }
 
@@ -46,7 +54,8 @@ export class GeoguessrUser {
             json.country,
             json.icon,
             json.avatar,
-            json.inQueue
+            json.inQueue,
+            json.rating,
         );
     }
 

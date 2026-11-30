@@ -13,12 +13,15 @@ interface ProtocolMap {
     leaveQueue(): { success: boolean; msg: string };
 
     timerEnded(seedToken: string): void;
+
+    getPaths(data: { gameId: string }): [string[][], string[][]] | null;
+    sendPath(data: { gameId: string; encodedPath: string[] }): { success: boolean; msg: string };
 }
 
 export const { sendMessage, onMessage } = defineExtensionMessaging<ProtocolMap>();
 
-export type ClientMessage = ServerConnect | ServerDisconnect | Guess | ChatMessage | JoinQueue | LeaveQueue | GameStart | FetchGame | SeedChange | DrawVote | Ping | Pong;
-export type ServerMessage = ServerDisconnect | MatchFound | ChatHistory | ChatMessage | GameState | Ping | Pong | UserCountUpdate;
+export type ClientMessage = ServerConnect | ServerDisconnect | Guess | Path | ChatMessage | JoinQueue | LeaveQueue | GameStart | FetchGame | SeedChange | DrawVote | Ping | Pong;
+export type ServerMessage = ServerDisconnect | MatchFound | ChatHistory | ChatMessage | GameState | Ping | Pong | UserCountUpdate | Rating;
 
 export interface ServerConnect {
     t: "serverConnect";
@@ -39,6 +42,11 @@ export interface UserCount {
 export interface UserCountUpdate {
     t: "userCountUpdate";
     userCount: UserCount;
+}
+
+export interface Rating {
+    t: "rating";
+    rating: number;
 }
 
 export interface GuessData {
@@ -63,6 +71,12 @@ export interface ChatMessage {
     t: "chatMessage";
     seedToken: string;
     chatData: ChatMessageData;
+}
+
+export interface Path {
+    t: "path";
+    seedToken: string;
+    encodedPath: string[];
 }
 
 export interface ChatHistory {
@@ -96,6 +110,7 @@ export interface GameData {
     opponentCurrentRound: number;
     opponentScores: number[];
     opponentInfo: PlayerData;
+    ratingChange: number;
 }
 
 export interface GameState {
