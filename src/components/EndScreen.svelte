@@ -3,7 +3,7 @@
     import type { GameJSON, GuessesJSON } from "@/lib/game";
     import type { UserJSON } from "@/lib/user";
 
-    let { seedToken } = $props();
+    let { seedToken, gameId } = $props();
 
     let userInfo = $state<UserJSON | null>(null);
     let game = $state<GameJSON | null>(null);
@@ -36,15 +36,15 @@
 
     onMount(async () => {
         userInfo = await userStorage.read();
-        game = await gameStorage.read(seedToken);
-        guesses = await guessesStorage.read(seedToken);
+        game = await gameStorage.read(gameId);
+        guesses = await guessesStorage.read(gameId);
     });
     $effect(() => {
-        console.log("[EndScreen]", { seedToken, status: game?.status, game });
+        console.log("[EndScreen]", { gameId, status: game?.status, game });
     });
 
     function goToResults() {
-        window.location.assign(`https://www.geoguessr.com/results/${seedToken}?ggsr-duels`);
+        window.location.assign(`https://www.geoguessr.com/results/${seedToken}?ggsr-duels&gameId=${gameId}`);
     }
 </script>
 

@@ -19,15 +19,14 @@ export default defineContentScript({
 					const data = await response.clone().json();
 					const guesses = data?.player?.guesses;
 					const lastGuess = guesses?.[guesses.length - 1];
-					const [seedToken, params] = window.location.href.split('/').pop()?.split('?') ?? [];
-
-					if(!seedToken || !params) return response;
+					const searchParams = new URL(window.location.href).searchParams;
+					if (!searchParams.has('ggsr-duels') && !searchParams.has('ggsr-signup')) return response;
 
 					document.dispatchEvent(
 						new CustomEvent(`${__EXT_NAME__}:guess`, {
 							detail: {
-								seedToken,
-								params,
+								isSignup: searchParams.has('ggsr-signup'),
+								gameId: searchParams.get('gameId'),
 								timestamp,
 								score: lastGuess?.roundScoreInPoints ?? 0
 							}

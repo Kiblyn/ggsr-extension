@@ -12,8 +12,11 @@ export default defineContentScript({
     runAt: "document_idle",
 
     async main(ctx) {
-        const [seedToken, params] = window.location.href.split('/').pop()?.split('?') ?? [];
-        if (!seedToken || !params?.includes('ggsr-duels')) return;
+        const url = new URL(window.location.href);
+        const searchParams = url.searchParams;
+        const seedToken = url.pathname.split('/').pop();
+        const gameId = searchParams.get('gameId');
+        if (!seedToken || !searchParams.has('ggsr-duels') || !gameId) return;
 
         const ensureMounted = (arr: Array<{anchor: string, ui: globalThis.IntegratedContentScriptUi<any>}>) => {return () => {
             const currentUrl = window.location.href;
@@ -34,7 +37,7 @@ export default defineContentScript({
             append: "first",
             onMount: (container) => {
                 document.querySelector<HTMLElement>('div[class^="_status_"]')?.remove();
-                return mount(DuelsMain, { target: container, props: { seedToken } })
+                return mount(DuelsMain, { target: container, props: { seedToken, gameId } })
             },
             onRemove: (app) => app && unmount(app),
         });
@@ -47,7 +50,7 @@ export default defineContentScript({
             onMount: (container) => {
                 document.querySelector<HTMLElement>('div[class^="_bottomNew_"]')?.remove();
                 document.querySelector<HTMLElement>('div[class^="_topNew_"]')?.setAttribute('style', 'max-height: none; height:100%;');
-                return mount(EndScreen, { target: container, props: { seedToken } })
+                return mount(EndScreen, { target: container, props: { seedToken, gameId } })
             },
             onRemove: (app) => app && unmount(app),
         });

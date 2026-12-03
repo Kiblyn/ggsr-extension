@@ -22,13 +22,19 @@
         position:absolute;
     }
     .ggsr_title {
-        font-size: 8em;
+        font-size: 10em;
         font-weight:800;
         text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
     }
     .ggsr_timer {
         font-size: 10em;
+        font-weight: 600;
         text-align: center;
+    }
+    .ggsr_opponent-info {
+        font-size: 2em;
+        text-align: center;
+        margin-top: 1em;
     }
     .opponent-icon {
         width: 2em;

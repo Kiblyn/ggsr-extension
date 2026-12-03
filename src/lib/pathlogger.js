@@ -436,7 +436,7 @@ export function installPathLogger(opts) {
     return true;
   };
   const saveToStorage = (key, value) => {
-    opts?.onSave(key.split("-")[0], value);
+    opts?.onSave(value);
     const val = JSON.stringify(value);
     while (true) {
       try {
@@ -660,8 +660,9 @@ export function installPathLogger(opts) {
           recordingRound = null;
         }
       }
-      if (isGameFinished() && opts?.isGGSRDuels()) {
-        const { selfPaths, oppPaths } = await opts.getPaths(currentGameID);
+      const ggsrDuelsId = opts?.getGGSRDuelsId?.();
+      if (isGameFinished() && ggsrDuelsId) {
+        const { selfPaths, oppPaths } = await opts.getPaths(ggsrDuelsId);
         selfPaths.forEach((path) => {if (path) drawPath(JSON.stringify(path), opts.selfSettings);});
         oppPaths.forEach((path) => {if (path) drawPath(JSON.stringify(path), opts.oppSettings, baseZ=100);});
       } else {

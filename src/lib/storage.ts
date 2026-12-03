@@ -77,10 +77,10 @@ export const chatStorage = new KeyedStorageItem<ChatMessageData[]>('chat', days(
 export const userStorage = new UniqueStorageItem<UserJSON>('currentUser', days(30));
 export const userCountStorage = new UniqueStorageItem<UserCount>('userCount', days(30));
 
-export const readAndUpdateGame = async (gameData: GameData, startTime?: number): Promise<Game | null> => {
+export const readAndUpdateGame = async (gameData: GameData): Promise<Game | null> => {
     const gameJSON = await gameStorage.read(gameData.id)
-    if (!gameJSON && !startTime) return null;
-    const game = !gameJSON ? new Game(gameData, startTime!) : Game.fromJSON(gameJSON).update(gameData);
+    if (!gameJSON) return null;
+    const game = Game.fromJSON(gameJSON).update(gameData);
     await gameStorage.write(game.toJSON(), gameData.id)
     return game;
 };

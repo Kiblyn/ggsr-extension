@@ -38,6 +38,13 @@
 		}
 	}
 
+	async function playGhost() {
+		const { success, msg } = await sendMessage('playGhost');
+		if (!success) {
+			console.error("Play ghost failed:", msg);
+		}
+	}
+
 	async function handleLogout() {
 		const { success, msg } = await sendMessage('logout');
 		if (!success) {
@@ -69,6 +76,7 @@
 			{:else}
 				<button onclick={joinQueue} class="menu-button join-queue-button">Find Game</button>
 			{/if}
+			<button onclick={playGhost} class="menu-button play-ghost-button">Play Ghost</button>
 			<!-- <button class="menu-button match-history-button">Match History</button>
 			<button class="menu-button leaderboard-button">Leaderboard</button> -->
 		{/if}

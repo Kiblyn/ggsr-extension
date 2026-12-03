@@ -10,10 +10,11 @@ import { onMessage,
     type DrawVote,
     type UserCountUpdate, 
     type ServerDisconnect,
-    type Path} from '@/lib/message';
+    type Path,
+    type PlayGhost } from '@/lib/message';
 import { WSConnection } from '@/lib/connection';
 import { GeoguessrUser } from '@/lib/user';
-import { Guesses } from '@/lib/game';
+import { Game, Guesses } from '@/lib/game';
 import { cleanUpStorage, guessesStorage, chatStorage, userStorage, userCountStorage, tokenStorage, readAndUpdateGame, gameStorage } from '@/lib/storage';
 
 const SERVER_URL = import.meta.env.WXT_SERVER_URL;
@@ -77,39 +78,45 @@ const WS_CLIENT = new WSConnection({
             case 'chatHistory': {
                 const chatHistory: ChatHistory = message;
                 console.log('Received chat history:', JSON.stringify(chatHistory));
-                await chatStorage.write(chatHistory.messages, chatHistory.seedToken);
+                await chatStorage.write(chatHistory.messages, chatHistory.gameId);
                 break;
             }
             case 'chatMessage': {
                 const chatMessage: ChatMessage = message;
                 console.log('Received chat message:', JSON.stringify(chatMessage));
-                const chatLog = await chatStorage.read(chatMessage.seedToken) || [];
+                const chatLog = await chatStorage.read(chatMessage.gameId) || [];
                 chatLog.push(chatMessage.chatData);
-                await chatStorage.write(chatLog, chatMessage.seedToken);
+                await chatStorage.write(chatLog, chatMessage.gameId);
                 break;
             }
             case 'matchFound': {
                 const matchFound: MatchFound = message;
                 console.log('Match found:', JSON.stringify(matchFound));
                 const startTime = (performance.timeOrigin + performance.now())/1000 + matchFound.startIn;
-                const game = await readAndUpdateGame(matchFound.gameData, startTime);
-                if (!game) return;
+                const gameData = matchFound.gameData;
+                const res = await fetch(`https://www.geoguessr.com/api/v3/challenges/${gameData.seedToken}`, { method: 'POST' });
+                const gameToken = (await res.json())?.token;
+                if (!gameToken) {
+                    console.error(`Failed to start challenge: ${gameData.id}`);
+                    return;
+                }
+                const game = new Game(gameData, startTime, gameToken);
+                await gameStorage.write(game.toJSON(), game.id);
                 await guessesStorage.write(new Guesses(startTime).toJSON(), game.id);
                 currentUser?.leaveQueue();
                 if (currentUser) await userStorage.write(currentUser.toJSON());
-                const res = await fetch(`https://www.geoguessr.com/api/v3/challenges/${game.id}`, { method: 'POST' });
-                if (!res.ok) {
-                    console.error(`Failed to start challenge: ${game.id}`);
-                    return;
-                }
-                console.log(`Started challenge: ${game.id}`, JSON.stringify(res));
-                await browser.tabs.create({ 'url': `https://www.geoguessr.com/challenge/${game.id}?ggsr-duels`, active: true });
+                
+                console.log(`Started challenge: ${game.seedToken}`, JSON.stringify(res));
+                await browser.tabs.create({ 'url': `https://www.geoguessr.com/challenge/${game.seedToken}?ggsr-duels&gameId=${game.id}`, active: true });
                 break;
             }
             case 'ping':
-                WS_CLIENT.send({ t: 'pong' });
+                WS_CLIENT.send({ t: 'pong', id: message.id });
                 break;
             case 'pong':
+                break;
+            case 'error':
+                console.error('Server Error:', message.msg);
                 break;
             default:
                 console.log('Unhandled message type:', message);
@@ -211,35 +218,35 @@ export default defineBackground(() => {
         return { success: true, msg: "Joined queue" };
     });
 
-    onMessage('guess', async ({ data: { seedToken, guessData} }) => {
+    onMessage('guess', async ({ data: { gameId, guessData} }) => {
         try {
             const userCheck = await checkUser(true);
             if (!userCheck.success) return { success: false, msg: userCheck.msg };
-            const game = await gameStorage.read(seedToken);
+            const game = await gameStorage.read(gameId);
             if (!game) return { success: false, msg: 'No active game found' };
             if (game.status !== 'finished') {
                 WS_CLIENT.open(currentUser!.getSecretToken()!)
-                const guess: Guess = {t: 'guess', seedToken, guessData };
+                const guess: Guess = {t: 'guess', gameId: game.id, guessData };
                 WS_CLIENT.send(guess);
             }
-            const guessesJSON = await guessesStorage.read(seedToken);
+            const guessesJSON = await guessesStorage.read(gameId);
             if (guessesJSON) {
                 const guesses = Guesses.fromJSON(guessesJSON);
                 guesses.addGuess(guessData);
-                await guessesStorage.write(guesses.toJSON(), seedToken);
+                await guessesStorage.write(guesses.toJSON(), gameId);
             }
+            return { success: true, msg: "Guess sent" };
         } catch (error) {
             return { success: false, msg: 'Network Error, failed to send guess: ' + error };
         }
-        return { success: true, msg: "Guess sent" };
     });
 
-    onMessage('chat', async ({ data: { seedToken, chatData} }) => {
+    onMessage('chat', async ({ data: { gameId, chatData} }) => {
         try {
             const userCheck = await checkUser(true);
             if (!userCheck.success) return { success: false, msg: userCheck.msg };
             WS_CLIENT.open(currentUser!.getSecretToken()!)
-            const chat: ChatMessage = { t: 'chatMessage', seedToken, chatData};
+            const chat: ChatMessage = { t: 'chatMessage', gameId, chatData};
             WS_CLIENT.send(chat);
         } catch (error) {
             return { success: false, msg: 'Network Error, failed to send chat message: ' + error };
@@ -247,12 +254,12 @@ export default defineBackground(() => {
         return { success: true, msg: "Chat message sent" };
     });
 
-    onMessage('drawVote', async ({ data: { seedToken } }) => {
+    onMessage('drawVote', async ({ data: { gameId } }) => {
         try {
             const userCheck = await checkUser(true);
             if (!userCheck.success) return { success: false, msg: userCheck.msg };
             WS_CLIENT.open(currentUser!.getSecretToken()!)
-            const drawVote: DrawVote = { t: 'drawVote', seedToken };
+            const drawVote: DrawVote = { t: 'drawVote', gameId };
             WS_CLIENT.send(drawVote);
         } catch (error) {
             return { success: false, msg: 'Network Error, failed to offer draw: ' + error };
@@ -273,6 +280,19 @@ export default defineBackground(() => {
         currentUser!.leaveQueue();
         await userStorage.write(currentUser!.toJSON());
         return { success: true, msg: "Left queue" };
+    });
+
+    onMessage('playGhost', async () => {
+        try {
+            const userCheck = await checkUser(true);
+            if (!userCheck.success) return { success: false, msg: userCheck.msg };
+            WS_CLIENT.open(currentUser!.getSecretToken()!)
+            const playGhost: PlayGhost = { t: 'playGhost' };
+            WS_CLIENT.send(playGhost);
+        } catch (error) {
+            return { success: false, msg: 'Network Error, failed to play ghost: ' + error };
+        }
+        return { success: true, msg: "Play ghost sent" };
     });
 
     onMessage('logout', async () => {
@@ -310,28 +330,44 @@ export default defineBackground(() => {
         try {
             const userCheck = await checkUser(true);
             if (!userCheck.success) return { success: false, msg: userCheck.msg };
-            const game = await gameStorage.read(gameId);
-            if (game?.status !== 'finished') {
-                WS_CLIENT.open(currentUser!.getSecretToken()!)
-                const path: Path = { t: 'path', seedToken: gameId, encodedPath };
-                WS_CLIENT.send(path);
-                return { success: true, msg: "Path sent" };
-            }
-            return { success: false, msg: 'No active game found' };
+            WS_CLIENT.open(currentUser!.getSecretToken()!)
+            const path: Path = { t: 'path', gameId, encodedPath };
+            WS_CLIENT.send(path);
+            return { success: true, msg: "Path sent" };
         } catch (error) {
             return { success: false, msg: 'Network Error, failed to send path: ' + error };
         }
     });
 
-    // onMessage('finishSeed', async ({ data: { seedToken } }) => {
-    //     try {
-    //         const userCheck = await checkUser(true);
-    //         if (!userCheck.success) return { success: false, msg: userCheck.msg };
-    //     } catch (error) {
-    //         return { success: false, msg: 'Network Error, failed to finish seed: ' + error };
-    //     }
-    //     return { success: true, msg: "Seed finished" };
-    // });
+    onMessage('skipToResults', async ({ data: { gameToken, roundsLeft } }) => {
+        try {
+            const userCheck = await checkUser(true);
+            if (!userCheck.success) return { success: false, msg: userCheck.msg };
+            for (let i = 0; i < roundsLeft; i++) {
+                const url = `https://www.geoguessr.com/api/v3/games/${gameToken}`
+                const resget = await fetch(url);
+                if (!resget.ok) throw new Error(`Failed getting next round: ${resget.statusText}`);
+                await new Promise(resolve => setTimeout(resolve, 100));
+                const respost = await fetch(url, { method: 'POST',
+                    headers: {
+                        "Content-Type": "application/json; charset=UTF-8"
+                    },
+                    body: JSON.stringify({
+                        "token": gameToken,
+                        "lat": 0,
+                        "lng": 0,
+                        "timedOut": true,
+                        "stepsCount": 0
+                    }),
+                });
+                if (!respost.ok) throw new Error(`Autoguess failed: ${await respost.text()}`);
+                if (i < roundsLeft - 1) await new Promise(resolve => setTimeout(resolve, 100));
+            }
+        } catch (error) {
+            return { success: false, msg: 'Network Error, failed to finish seed: ' + error };
+        }
+        return { success: true, msg: "Seed finished" };
+    });
 
     browser.runtime.onSuspend.addListener(() => {
         WS_CLIENT.close();

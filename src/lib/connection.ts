@@ -10,13 +10,11 @@ type ConnectionOptions = {
 };
 
 const MAX_BACKOFF_MS = 30_000;
-const HEARTBEAT_MS = 20_000;
 
 export class WSConnection {
     private ws: WebSocket | null = null;
     private secretToken?: string;
     private attempt = 0;
-    private heartbeat?: ReturnType<typeof setInterval> | null = null;
     private retry?: ReturnType<typeof setTimeout> | null = null;
     private messageQueue: ClientMessage[] = [];
 
@@ -27,8 +25,6 @@ export class WSConnection {
         this.messageQueue = [];
         if (this.retry) clearTimeout(this.retry);
         this.retry = null;
-        if (this.heartbeat) clearInterval(this.heartbeat);
-        this.heartbeat = null;
 
         const ws = this.ws;
         this.ws = null;
@@ -71,7 +67,6 @@ export class WSConnection {
                 const msg = this.messageQueue.shift()!;
                 this.send(msg);
             }
-            this.heartbeat = setInterval(() => {this.send({ t: "ping" });}, HEARTBEAT_MS);
         };
 
         ws.onmessage = (event) => {
@@ -91,8 +86,6 @@ export class WSConnection {
         ws.onclose = (e) => {
             if (this.ws != ws) return;
             this.ws = null;
-            if (this.heartbeat) clearInterval(this.heartbeat);
-            this.heartbeat = null;
 
             if (!this.secretToken) return; // user input, connection closing
 

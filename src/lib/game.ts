@@ -1,7 +1,10 @@
-import type { GameData, PlayerData, GuessData, ChatMessageData } from './message';
+import type { GameData, PlayerData, GuessData } from './message';
 
 export interface GameJSON {
     id: string;
+    gameMode: string;
+    seedToken: string;
+    gameToken: string;
     status: string;
     statusInfo: string;
     winner: string;
@@ -22,6 +25,9 @@ export interface GuessesJSON {
 
 export class Game {
     id: string;
+    gameMode: string;
+    seedToken: string;
+    gameToken: string;
     status: string;
     statusInfo: string;
     winner: string;
@@ -33,8 +39,11 @@ export class Game {
     opponentInfo: PlayerData;
     ratingChange: number;
 
-    constructor(gameData: GameData, startTime: number) {
+    constructor(gameData: GameData, startTime: number, gameToken: string) {
         this.id = gameData.id;
+        this.gameMode = gameData.gameMode;
+        this.seedToken = gameData.seedToken;
+        this.gameToken = gameToken;
         this.status = gameData.status;
         this.statusInfo = gameData.statusInfo;
         this.winner = gameData.winner;
@@ -49,6 +58,8 @@ export class Game {
 
     update(gameData: GameData) {
         this.id = gameData.id;
+        this.gameMode = gameData.gameMode;
+        this.seedToken = gameData.seedToken;
         this.status = gameData.status;
         this.statusInfo = gameData.statusInfo;
         this.winner = gameData.winner;
@@ -60,9 +71,12 @@ export class Game {
         return this;
     }
 
-    toJSON() {
+    toJSON(): GameJSON {
         return {
             id: this.id,
+            gameMode: this.gameMode,
+            seedToken: this.seedToken,
+            gameToken: this.gameToken,
             status: this.status,
             statusInfo: this.statusInfo,
             winner: this.winner,
@@ -73,12 +87,14 @@ export class Game {
             opponentScores: this.opponentScores,
             opponentInfo: this.opponentInfo,
             ratingChange: this.ratingChange
-        };
+        } as GameJSON;
     }
 
     static fromJSON(gameData: GameJSON): Game {
         return new Game({
             id: gameData.id,
+            gameMode: gameData.gameMode,
+            seedToken: gameData.seedToken,
             status: gameData.status,
             statusInfo: gameData.statusInfo,
             winner: gameData.winner,
@@ -88,7 +104,7 @@ export class Game {
             opponentScores: gameData.opponentScores,
             opponentInfo: gameData.opponentInfo,
             ratingChange: gameData.ratingChange
-        }, gameData.startTime)
+        }, gameData.startTime, gameData.gameToken)
     }
 
 }

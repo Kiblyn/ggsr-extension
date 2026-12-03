@@ -6,20 +6,22 @@ export default defineContentScript({
     runAt: "document_start",
     main() {
 		document.addEventListener(`${__EXT_NAME__}:guess`, async (event) => {
-			const { seedToken, params, timestamp, score } = (event as CustomEvent<{ seedToken: string; params: string; timestamp: number; score: number }>).detail;
+			const { isSignup, gameId, timestamp, score } = (event as CustomEvent<{ isSignup: boolean; gameId: string; timestamp: number; score: number }>).detail;
 			try {
-				if (params.includes('ggsr-signup')) {
+				if (isSignup) {
 					const { success, msg } = await sendMessage('completeSignup');
 					console.log('Completing signup:', success ? 'success' : 'failure', msg);
-				} else if (params.includes('ggsr-duels')) {
-					const guessesJSON = await guessesStorage.read(seedToken)
+				} else if (gameId) {
+					const guessesJSON = await guessesStorage.read(gameId)
 					if (!guessesJSON) {
-						console.error('Game not found for seedToken:', seedToken);
+						console.error('Game not found for gameId:', gameId);
 						return;
 					}
 					const guessData: GuessData = { time: timestamp - guessesJSON.lastGuessTime, score };
-					const { success, msg } = await sendMessage('guess', { seedToken, guessData });
+					const { success, msg } = await sendMessage('guess', { gameId, guessData });
 					console.log('Sending guess:', success ? 'success' : 'failure', msg);
+				} else {
+					console.error('Missing gameId for guess event');
 				}
 			} catch (error) {
 				console.error('Failed to send guess:', error);

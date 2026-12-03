@@ -2,7 +2,7 @@
     import type { ChatMessageData } from "@/lib/message.ts";
     import { sendMessage } from "@/lib/message.ts";
    let {
-        seedToken,
+        gameId,
         messages = [],
         userId,
         userIcon,
@@ -13,7 +13,7 @@
         canDrawVote,
         onDrawVote
     }: {
-        seedToken: string;
+        gameId: string;
         messages?: ChatMessageData[];
         userId?: string;
         userIcon: string;
@@ -65,7 +65,7 @@
             case "Enter":
                 if (!userId || !chatInput || !chatInput.trim() || recentMessagesSent >= MAX_RECENT_MESSAGES_SENT) return;
                 const chatData: ChatMessageData = { playerId: userId, msgType: "text", content: chatInput, time: timer };
-                const { success, msg } = await sendMessage("chat", { seedToken, chatData });
+                const { success, msg } = await sendMessage("chat", { gameId, chatData });
                 if (!success) console.error(msg);
                 chatInput = "";
                 break;

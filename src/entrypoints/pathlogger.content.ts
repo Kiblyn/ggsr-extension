@@ -24,9 +24,14 @@ export default defineContentScript({
             thickness: 5
         };
 
-        const isGGSRDuels = () => (window.location.href.includes("ggsr-duels"));
+        const getGGSRDuelsId: () => string | null = () => {
+            const params = new URL(window.location.href).searchParams;
+            return params.has("ggsr-duels") ? params.get("gameId") : null;
+        };
 
-        const getPaths = async (gameId: string) => {
+        const getPaths = async () => {
+            const gameId = new URL(window.location.href).searchParams.get("gameId");
+            if (!gameId) return { selfPaths: [], oppPaths: [] };
             if (pathCache.has(gameId)) return pathCache.get(gameId);
             document.dispatchEvent(new CustomEvent(`${__EXT_NAME__}:getPaths`, { detail: { gameId } }));
             return new Promise((resolve) => {
@@ -38,6 +43,7 @@ export default defineContentScript({
                     const { gameId: id, paths } = (event as CustomEvent<{ gameId: string; paths: [string[][], string[][]] | null }>).detail;
                     if (id === gameId) {
                         clearTimeout(timeout);
+                        console.log("received paths: ", paths);
                         document.removeEventListener(`${__EXT_NAME__}:paths`, listener);
                         if (paths) 
                             pathCache.set(gameId, { selfPaths: paths[0], oppPaths: paths[1] });
@@ -48,7 +54,9 @@ export default defineContentScript({
             });
         };
 
-        const onSave = (gameId: string, encodedPath: string) => {
+        const onSave = (encodedPath: string) => {
+            const gameId = getGGSRDuelsId();
+            if (!gameId) return;
             document.dispatchEvent(new CustomEvent(`${__EXT_NAME__}:sendPath`, {
                 detail: {
                     gameId,
@@ -60,7 +68,7 @@ export default defineContentScript({
         installPathLogger({
             selfSettings,
             oppSettings,
-            isGGSRDuels,
+            getGGSRDuelsId,
             getPaths,
             onSave
         });

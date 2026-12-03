@@ -13,7 +13,7 @@
     import StartOverlay from "./StartOverlay.svelte";
     import HUD from "./HUD.svelte";
 
-    let { seedToken } = $props();
+    let { seedToken, gameId } = $props();
     const DEFAULT_ROUND_COUNT = 5;
     let game = $state<GameJSON | null>(null);
     let guesses = $state<GuessesJSON | null>(null);
@@ -28,9 +28,9 @@
         keybinds = JSON.parse(window.localStorage.getItem(`__GEOGUESSR_KEY_BINDINGS__${userInfo.id}`) ?? 'null');
     });
 
-    $effect(() => {return gameStorage.watch((g) => {game = g;}, seedToken);});
-    $effect(() => {return guessesStorage.watch((g) => {guesses = g;}, seedToken);});
-    $effect(() => {return chatStorage.watch((c) => {chat = c;}, seedToken);});
+    $effect(() => {return gameStorage.watch((g) => {game = g;}, gameId);});
+    $effect(() => {return guessesStorage.watch((g) => {guesses = g;}, gameId);});
+    $effect(() => {return chatStorage.watch((c) => {chat = c;}, gameId);});
     $effect(() => {return userStorage.watch((u) => {userInfo = u;});})
 
     $effect(() => {
@@ -149,10 +149,23 @@
     let hasVotedDraw = $state(false)
     let canDrawVote = $derived((gameStarted && !gameFinished && !hasVotedDraw) ?? false);
 
+    let gameMode = $derived(game?.gameMode);
+
     async function handleDrawVote() {
         if (!canDrawVote || !userInfo?.id) return;
-        const { success, msg } = await sendMessage("drawVote", { seedToken });
+        const { success, msg } = await sendMessage("drawVote", { gameId });
         if (!success) console.error(msg); else hasVotedDraw = true;
+    }
+
+    async function skipToResults() {
+        if (!game) return;
+        const { success, msg } = await sendMessage("skipToResults", { gameToken: game.gameToken, roundsLeft: roundCount - currentRound });
+        if (!success) {
+            console.error(msg);
+        } else {
+            window.location.assign(`https://www.geoguessr.com/results/${game.seedToken}?ggsr-duels&gameId=${game.id}`)
+        }
+
     }
 
     function onPointerDown(e: PointerEvent) {
@@ -162,18 +175,20 @@
 
 <svelte:window onpointerdowncapture={onPointerDown}/>
 
-<Chat
-    {seedToken}
-    messages={chatMessages}
-    userId={userInfo?.id}
-    {userIcon}
-    {opponentIcon}
-    {opponentName}
-    {timer}
-    {keybinds}
-    {canDrawVote}
-    onDrawVote={handleDrawVote}
-/>
+{#if gameMode === "live"}
+    <Chat
+        {gameId}
+        messages={chatMessages}
+        userId={userInfo?.id}
+        {userIcon}
+        {opponentIcon}
+        {opponentName}
+        {timer}
+        {keybinds}
+        {canDrawVote}
+        onDrawVote={handleDrawVote}
+    />
+{/if}
 {#if !gameStarted}
     <StartOverlay
         opponentIcon={opponentIcon}
@@ -201,5 +216,6 @@
        oncontinue={() => (continued = true)}
        rating={userInfo?.rating}
        ratingChange={game?.ratingChange}
+       skipToResults={skipToResults}
    />
 {/if}

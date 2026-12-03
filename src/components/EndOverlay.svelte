@@ -1,7 +1,8 @@
  <script lang="ts">
     import Rating from "./Rating.svelte";
 
-    let { result, message, info, oncontinue, rating, ratingChange } = $props();
+    let { result, message, info, oncontinue, rating, ratingChange, skipToResults } = $props();
+
 </script>
  <div class="ggsr_end_overlay">
     <div class="ggsr_end_overlay_background ggsr_end_overlay_{result}_background"></div>
@@ -18,9 +19,9 @@
                 class="ggsr_button"
                 onclick={oncontinue}><p class="ggsr_button_text">CONTINUE</p></button
             >
-            <!-- <button class="ggsr_button">
+            <button class="ggsr_button" onclick={skipToResults}>
                 <p class="ggsr_button_text">RESULTS</p>
-            </button> -->
+            </button>
         </div>
     </div>
 </div>
@@ -33,7 +34,7 @@
         align-items: center;
         justify-content: center;
         background-color: rgba(0, 0, 0, 0.3);
-        margin-bottom: 3em;
+        margin-bottom: 5em;
         border-radius: 1em;
     }
     .ggsr_end_overlay_background {
@@ -129,6 +130,6 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        gap: 10%;
+        gap: 8em;
     }
 </style>
