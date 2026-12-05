@@ -4,6 +4,8 @@ export interface GameJSON {
     id: string;
     gameMode: string;
     seedToken: string;
+    mapId: string;
+    mapName: string;
     gameToken: string;
     status: string;
     statusInfo: string;
@@ -27,6 +29,8 @@ export class Game {
     id: string;
     gameMode: string;
     seedToken: string;
+    mapId: string;
+    mapName: string;
     gameToken: string;
     status: string;
     statusInfo: string;
@@ -44,6 +48,8 @@ export class Game {
         this.gameMode = gameData.gameMode;
         this.seedToken = gameData.seedToken;
         this.gameToken = gameToken;
+        this.mapId = gameData.mapId;
+        this.mapName = gameData.mapName;
         this.status = gameData.status;
         this.statusInfo = gameData.statusInfo;
         this.winner = gameData.winner;
@@ -57,9 +63,6 @@ export class Game {
     }
 
     update(gameData: GameData) {
-        this.id = gameData.id;
-        this.gameMode = gameData.gameMode;
-        this.seedToken = gameData.seedToken;
         this.status = gameData.status;
         this.statusInfo = gameData.statusInfo;
         this.winner = gameData.winner;
@@ -76,6 +79,8 @@ export class Game {
             id: this.id,
             gameMode: this.gameMode,
             seedToken: this.seedToken,
+            mapId: this.mapId,
+            mapName: this.mapName,
             gameToken: this.gameToken,
             status: this.status,
             statusInfo: this.statusInfo,
@@ -95,6 +100,8 @@ export class Game {
             id: gameData.id,
             gameMode: gameData.gameMode,
             seedToken: gameData.seedToken,
+            mapId: gameData.mapId,
+            mapName: gameData.mapName,
             status: gameData.status,
             statusInfo: gameData.statusInfo,
             winner: gameData.winner,

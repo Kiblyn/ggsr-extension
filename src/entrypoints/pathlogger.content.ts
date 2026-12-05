@@ -43,7 +43,6 @@ export default defineContentScript({
                     const { gameId: id, paths } = (event as CustomEvent<{ gameId: string; paths: [string[][], string[][]] | null }>).detail;
                     if (id === gameId) {
                         clearTimeout(timeout);
-                        console.log("received paths: ", paths);
                         document.removeEventListener(`${__EXT_NAME__}:paths`, listener);
                         if (paths) 
                             pathCache.set(gameId, { selfPaths: paths[0], oppPaths: paths[1] });

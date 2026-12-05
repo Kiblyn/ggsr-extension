@@ -1,6 +1,6 @@
 {
   "name": "ggsr-extension",
-  "version": "0.0.5",
+  "version": "0.0.6",
   "private": true,
   "description": "GeoGuessr SpeedRunning (GGSR) Extension: Speedrunning duels and more",
   "type": "module",
@@ -29,6 +29,7 @@
   },
   "dependencies": {
     "@webext-core/match-patterns": "^2.0.1",
-    "@webext-core/messaging": "^4.0.1"
+    "@webext-core/messaging": "^4.0.1",
+    "flag-icons": "^7.6.0"
   }
 }

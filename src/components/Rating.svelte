@@ -1,11 +1,10 @@
 <script lang="ts">
+    import RankBadge from "./RankBadge.svelte";
+
     let { rating, ratingChange } = $props();
-    let rankIcon = "https://www.geoguessr.com/images/resize:fit:192:0/gravity:ce/plain/media/sha256/bc6ce964a05d787acff538418714bc154e4aa36ff8e5d46de75e3cc96b413219.webp";
 </script>
 <div class="ggsr_rating_container">
-    <div class="ggsr_rank_icon">
-        <img src={rankIcon} alt="Rank" />
-    </div>
+    <RankBadge rating={rating} size="6em"/>
     <div class="ggsr_rating">{rating}</div>
     <div class="ggsr_rating_change" class:ggsr_positive={ratingChange > 0} class:ggsr_negative={ratingChange < 0}>{ratingChange > 0 ? '+' : ''}{ratingChange}</div>
 </div>
@@ -15,10 +14,6 @@
         align-items: center;
         justify-content: center;
         gap: 0.25em;
-    }
-    .ggsr_rank_icon {
-        width: 5em;
-        height: 5em;
     }
     .ggsr_rating {
         font-size: 4em;
@@ -34,10 +29,5 @@
     }
     .ggsr_negative {
         color: rgb(255, 32, 32);
-    }
-    .ggsr_rank_icon img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
     }
 </style>

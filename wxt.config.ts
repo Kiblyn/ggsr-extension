@@ -6,6 +6,12 @@ export default defineConfig({
   srcDir: 'src',
   modules: ['@wxt-dev/module-svelte'],
   manifest: {
+    web_accessible_resources: [
+      {
+        resources: ['ranks/*.png'],
+        matches: ['*://*.geoguessr.com/*']
+      },
+    ],
     permissions: ['storage'],
     host_permissions: ['*://*.geoguessr.com/*', 'http://localhost:8000/*', 'https://62.83.119.212.nip.io/*'],
   },

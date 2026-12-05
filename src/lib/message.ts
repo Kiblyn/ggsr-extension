@@ -8,6 +8,8 @@ interface ProtocolMap {
     chat(data: { gameId: string; chatData: ChatMessageData }): { success: boolean; msg: string };
     drawVote(data: { gameId: string }): { success: boolean; msg: string };
     skipToResults(data: { gameToken: string; roundsLeft: number }): { success: boolean; msg: string };
+    fetchResults(data: { gameId: string }): { success: boolean; msg: string; results?: Results };
+    fetchLeaderboard(): { success: boolean; msg: string; leaderboard?: PlayerData[] };
 
 
     joinQueue(): { success: boolean; msg: string };
@@ -25,6 +27,14 @@ export const { sendMessage, onMessage } = defineExtensionMessaging<ProtocolMap>(
 
 export type ClientMessage = ServerConnect | ServerDisconnect | Guess | Path | ChatMessage | JoinQueue | LeaveQueue | PlayGhost | GameStart | FetchGame | SeedChange | DrawVote | Ping | Pong;
 export type ServerMessage = ServerDisconnect | ServerError | MatchFound | ChatHistory | ChatMessage | GameState | Ping | Pong | UserCountUpdate | Rating;
+
+export interface Results {
+    guesses: Record<string, GuessData[]>;
+    playersInfo: Record<string, PlayerData>;
+    winner: string | null;
+    roundCount: number;
+    gameTokens: Record<string, string>;
+}
 
 export interface ServerConnect {
     t: "serverConnect";
@@ -107,6 +117,8 @@ export interface GameData {
     id: string;
     gameMode: string;
     seedToken: string;
+    mapId: string;
+    mapName: string;
     status: string;
     statusInfo: string;
     winner: string;
@@ -138,6 +150,7 @@ export interface PlayGhost {
 export interface GameStart {
     t: "gameStart";
     gameId: string;
+    gameToken: string;
 }
 
 export interface FetchGame {

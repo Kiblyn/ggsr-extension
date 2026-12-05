@@ -1,5 +1,6 @@
 <script lang="ts">
     import { animateGuess } from "@/lib/animateGuess";
+    import Logo from "./Logo.svelte";
 
     let {
         roundCount,
@@ -24,10 +25,10 @@
     } = $props();
 </script>
 <div class="ggsr_match_container" style:--round-count={roundCount}>
-    <div class="ggsr_top_info" style="">
-        <span class="ggsr_match_info" style="text-align: left;"
-            >⚔️GGSR Duels</span
-        >
+    <div class="ggsr_top_info">
+        <div class="ggsr_logo_container">
+            <Logo size="1.6em" textSize="1.35em"/>
+        </div>
         <span
             class="ggsr_match_info"
             style="text-align: right; justify-content: right; gap: 0.5em;"
@@ -84,6 +85,9 @@
     </div>
 </div>
 <style>
+    .ggsr_logo_container {
+        margin-left: .3rem;
+    }
     .ggsr_match_container {
         position: absolute;
         display: flex;
@@ -112,7 +116,6 @@
     }
     .ggsr_match_info {
         position: absolute;
-        left: 0;
         right: 0;
         font-size: medium;
         box-sizing: border-box;
@@ -122,6 +125,7 @@
         font-weight: 700;
         white-space: nowrap;
         text-overflow: ellipsis;
+        max-width: 50%;
         display: inline-flex;
         align-items: center;
         color: var(--ds-color-white-100);

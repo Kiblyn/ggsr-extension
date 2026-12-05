@@ -570,6 +570,9 @@ export function installPathLogger(opts) {
     route[route.length - 1].push(pos);
   };
   const drawPath = (raw, settings, baseZ = 0) => {
+    if (JSON.parse(raw) instanceof Array === false) {
+      raw = `[${raw}]`;
+    }
     const segs = JSON.parse(raw).map((x) => decodePath(x));
     const totalSegments = segs.reduce((a, b) => a + (b.length - 1), 0);
     const upscaleFactor = Math.max(1, Math.ceil(50 / (totalSegments || 1)));

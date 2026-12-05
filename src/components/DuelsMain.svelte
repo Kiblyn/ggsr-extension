@@ -13,7 +13,7 @@
     import StartOverlay from "./StartOverlay.svelte";
     import HUD from "./HUD.svelte";
 
-    let { seedToken, gameId } = $props();
+    let { gameId } = $props();
     const DEFAULT_ROUND_COUNT = 5;
     let game = $state<GameJSON | null>(null);
     let guesses = $state<GuessesJSON | null>(null);
@@ -150,6 +150,7 @@
     let canDrawVote = $derived((gameStarted && !gameFinished && !hasVotedDraw) ?? false);
 
     let gameMode = $derived(game?.gameMode);
+    let mapName = $derived(game?.mapName);
 
     async function handleDrawVote() {
         if (!canDrawVote || !userInfo?.id) return;
@@ -191,9 +192,9 @@
 {/if}
 {#if !gameStarted}
     <StartOverlay
-        opponentIcon={opponentIcon}
-        opponentName={opponentName}
+        opponentInfo={opponentInfo}
         countDown={countDown}
+        mapName={mapName}
     />
 {:else}
     <HUD

@@ -100,6 +100,7 @@ const WS_CLIENT = new WSConnection({
                     console.error(`Failed to start challenge: ${gameData.id}`);
                     return;
                 }
+                WS_CLIENT.send({ t: 'gameStart', gameId: gameData.id, gameToken: gameToken });
                 const game = new Game(gameData, startTime, gameToken);
                 await gameStorage.write(game.toJSON(), game.id);
                 await guessesStorage.write(new Guesses(startTime).toJSON(), game.id);
@@ -367,6 +368,32 @@ export default defineBackground(() => {
             return { success: false, msg: 'Network Error, failed to finish seed: ' + error };
         }
         return { success: true, msg: "Seed finished" };
+    });
+
+    onMessage('fetchResults', async ({ data: { gameId } }) => {
+        try {
+            const userCheck = await checkUser(true);
+            if (!userCheck.success) return { success: false, msg: userCheck.msg };
+            const res = await fetch(`${SERVER_URL}/results?gameId=${gameId}`);
+            const data = res.ok ? await res.json() : null;
+            if (!data) throw new Error(`Failed to fetch results: ${res.statusText}`);
+            return { success: true, msg: "Results fetched", results: data };
+        } catch (error) {
+            return { success: false, msg: 'Network Error, failed to fetch results: ' + error };
+        }
+    });
+
+    onMessage('fetchLeaderboard', async () => {
+        try {
+            // const userCheck = await checkUser(true);
+            // if (!userCheck.success) return { success: false, msg: userCheck.msg };
+            const res = await fetch(`${SERVER_URL}/leaderboard`);
+            const data = res.ok ? await res.json() : null;
+            if (!data) throw new Error(`Failed to fetch leaderboard: ${res.statusText}`);
+            return { success: true, msg: "Leaderboard fetched", leaderboard: data.leaderboard };
+        } catch (error) {
+            return { success: false, msg: 'Network Error, failed to fetch leaderboard: ' + error };
+        }
     });
 
     browser.runtime.onSuspend.addListener(() => {
