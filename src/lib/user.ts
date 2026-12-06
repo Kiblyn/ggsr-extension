@@ -31,6 +31,10 @@ export class GeoguessrUser {
         return this.secretToken;
     }
 
+    hasRating(): boolean {
+        return this.rating !== undefined;
+    }
+
     updateRating(newRating: number): void {
         this.rating = newRating;
     }

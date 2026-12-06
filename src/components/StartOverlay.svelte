@@ -1,5 +1,4 @@
 <script lang="ts">
-    import "flag-icons/css/flag-icons.min.css";
     import RankBadge from "./RankBadge.svelte";
     import type { PlayerData } from "@/lib/message"
     let { opponentInfo, countDown, mapName }: { opponentInfo?: PlayerData; countDown: number | null; mapName?: string } = $props();
@@ -13,10 +12,11 @@
 </script>
 <div class="ggsr_start_screen">
     <div class="ggsr_start_header">
-        <div class="ggsr_title">GGSR DUELS</div>
+        <div class="ggsr_title">GGSR RANKED</div>
         <div class="ggsr_game-info">
             <div class="ggsr_opponent-info">
-                VS<RankBadge rating={opponentInfo?.rating ?? 1000} size="4em"/><img class="ggsr_opponent-icon" src="{opponentIcon}" alt=""/>{opponentInfo?.name}
+                VS <RankBadge rating={opponentInfo?.rating ?? 1000} size="4em"/><img class="ggsr_opponent-icon" src="{opponentIcon}" alt=""/>
+                {opponentInfo?.name}
             </div>
             <div class="ggsr_map-info">
                 {mapName}
@@ -156,6 +156,7 @@
     }
     .ggsr_opponent-info {
         max-width: 50%;
+        gap: 0.25em;
         display: inline-flex;
         align-items: center;
     }
@@ -167,7 +168,6 @@
         height: 2em;
         vertical-align: middle;
         border-radius: 100%;
-        margin-right: 0.2em;
     }
     .ggsr_start_screen {
         position: absolute;

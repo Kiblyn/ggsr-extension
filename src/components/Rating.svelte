@@ -4,9 +4,9 @@
     let { rating, ratingChange } = $props();
 </script>
 <div class="ggsr_rating_container">
-    <RankBadge rating={rating} size="6em"/>
+    <RankBadge rating={rating} size="8em"/>
     <div class="ggsr_rating">{rating}</div>
-    <div class="ggsr_rating_change" class:ggsr_positive={ratingChange > 0} class:ggsr_negative={ratingChange < 0}>{ratingChange > 0 ? '+' : ''}{ratingChange}</div>
+    <div class="ggsr_rating_change" class:ggsr_positive={ratingChange > 0} class:ggsr_negative={ratingChange < 0}>{ratingChange >= 0 ? '+' : ''}{ratingChange}</div>
 </div>
 <style>
     .ggsr_rating_container {
@@ -14,6 +14,7 @@
         align-items: center;
         justify-content: center;
         gap: 0.25em;
+        margin: -0.25em;
     }
     .ggsr_rating {
         font-size: 4em;

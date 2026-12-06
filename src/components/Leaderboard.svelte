@@ -8,6 +8,10 @@
             : "",
     );
 
+    let countryCode = $derived((player: PlayerData) =>
+        player?.country?.toLowerCase() === 'zz' ? 'aq' : player?.country?.toLowerCase()
+    );
+
     function onKeyDown(e: KeyboardEvent) {
         if (e.key === "Escape") {
             e.preventDefault();
@@ -18,7 +22,7 @@
 
 </script>
 
-<svelte:window onkeydowncapture={(e) => { if (e.key === "Escape") onExit(); }}/>
+<svelte:window onkeydowncapture={onKeyDown}/>
 
 <div class="ggsr_leaderboard">
     {#if leaderboard}
@@ -26,8 +30,9 @@
             {#each leaderboard as player, i}
                 <li class="ggsr_leaderboard-item">
                     {i + 1}.
-                    <RankBadge rating={player.rating ?? 1000} size="3.65em"/>
+                    <RankBadge rating={player.rating ?? 1200} size="3.65em"/>
                     <img src={playerIcon(player)} alt="[icon]" class="ggsr_leaderboard-icon"/>
+                    <img class="ggsr_flag" src={`https://cdn.jsdelivr.net/gh/hampusborgos/country-flags@HEAD/svg/${countryCode(player)}.svg`} alt="[flag]"/>
                     {player.name}
                 </li>
             {/each}
@@ -37,10 +42,16 @@
 </div>
 
 <style>
+    .ggsr_flag {
+        height: 1em;
+        aspect-ratio: 1.3 / 1;
+        width: auto;
+        border-radius: 0.25em;
+    }
 	.ggsr_leaderboard {
 		position: relative;
 		padding: 0.5em;
-        margin-top: 1em;
+        margin-left: 0.5em;
 		border-radius: 1em;
         height: 100%;
         width: 100%;
@@ -69,12 +80,13 @@
 	.ggsr_leaderboard-item {
 		display: flex;
 		align-items: center;
-		gap: 0.5em;
+		gap: 0.3em;
 		padding: 0.5em 0;
 		border-bottom: 1px solid rgba(255, 255, 255, 0.1);
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+        font-variant-numeric: tabular-nums;
 	}
 	.ggsr_leaderboard-icon {
 		height: 2em;
@@ -90,7 +102,7 @@
 		background: none;
 		border: none;
 		color: #ebebf5da;
-		font-size: 1.5em;
+		font-size: 1.125em;
 		cursor: pointer;
 	}
 

@@ -10,6 +10,7 @@ interface ProtocolMap {
     skipToResults(data: { gameToken: string; roundsLeft: number }): { success: boolean; msg: string };
     fetchResults(data: { gameId: string }): { success: boolean; msg: string; results?: Results };
     fetchLeaderboard(): { success: boolean; msg: string; leaderboard?: PlayerData[] };
+    fetchHistory(): { success: boolean; msg: string; history?: GameSummary[] };
 
 
     joinQueue(): { success: boolean; msg: string };
@@ -34,6 +35,14 @@ export interface Results {
     winner: string | null;
     roundCount: number;
     gameTokens: Record<string, string>;
+}
+
+export interface GameSummary {
+    gameId: string;
+    endTime: number;
+    winner: string | null;
+    seedToken: string;
+    opponentInfo: PlayerData;
 }
 
 export interface ServerConnect {

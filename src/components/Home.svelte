@@ -1,5 +1,6 @@
 <script lang="ts">
     import Menu from "./Menu.svelte";
+    import ggsrIcon  from "@/assets/ggsr_logo.svg"
     let menuActive = $state(false);
 
     let menuEl = $state<HTMLElement>();
@@ -12,10 +13,10 @@
 </script>
 
 <button onclick={() => menuActive = true} class="logo-ggsr">
-    GG<br>SR
+    <img alt="" src={ggsrIcon} style="width: 100%; height: 100%"/>
 </button>
 
-<svelte:window onpointerdowncapture={onPointerDown}/>
+<svelte:window onpointerdowncapture={onPointerDown} onkeydowncapture={(e) => { if (e.key === "Escape") menuActive = false;}}/>
 
 {#if menuActive}
 <div class="ggsr_menu_overlay">
@@ -40,28 +41,27 @@
     }
     .ggsr_menu_container {
         position: relative;
-        width:18em;
+        width:24em;
         height:32em;
     }
 	.logo-ggsr {
+        width: 3em;
+        height: 3em;
         cursor: pointer;
 		line-height: 0.88;
-		text-align: center;
 		display: flex;
 		align-items: center;
-		font-size: 1.25em;
 		user-select: none;
-		font-weight: 900;
         justify-content: center;
         margin-right: 15px;
-		-webkit-text-stroke: .25em red;
-		paint-order: stroke fill;
         transition: opacity 0.3s ease;
         opacity: 0.95;
         color: white;
 	}
     .logo-ggsr:hover {
         opacity: 1;
+        background: rgba(106, 39, 130, 0.25);
+        border-radius: 50%;
         box-shadow: 0 0 15px rgba(106, 39, 130, 0.49);
     }
 </style>

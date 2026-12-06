@@ -396,6 +396,19 @@ export default defineBackground(() => {
         }
     });
 
+    onMessage('fetchHistory', async () => {
+        try {
+            const userCheck = await checkUser(false);
+            if (!userCheck.success) return { success: false, msg: userCheck.msg };
+            const res = await fetch(`${SERVER_URL}/history?userId=${currentUser!.getId()!}`);
+            const data = res.ok ? await res.json() : null;
+            if (!data) throw new Error(`Failed to fetch history: ${res.statusText}`);
+            return { success: true, msg: "History fetched", history: data?.history };
+        } catch (error) {
+            return { success: false, msg: 'Network Error, failed to fetch history: ' + error };
+        }
+    });
+
     browser.runtime.onSuspend.addListener(() => {
         WS_CLIENT.close();
     });

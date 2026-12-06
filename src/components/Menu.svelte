@@ -1,12 +1,13 @@
 <script lang="ts">
 	import { userStorage, userCountStorage } from '@/lib/storage';
-	import { sendMessage, type UserCount, type PlayerData } from '@/lib/message';
+	import { sendMessage, type UserCount, type PlayerData, type GameSummary } from '@/lib/message';
 	import type { UserJSON } from "@/lib/user";
 
 	import logoutIcon from '@/assets/logout.svg';
     import Logo from './Logo.svelte';
     import RankBadge from './RankBadge.svelte';
     import Leaderboard from './Leaderboard.svelte';
+	import History from './History.svelte';
 
 	let userCount = $state<UserCount | null>(null);
 	$effect(() => {return userCountStorage.watch((readCount) => {userCount = readCount;});});
@@ -22,6 +23,7 @@
 	let joinedQueue: number | null = $derived(userInfo?.joinedQueue ?? null);
 	let currentPage = $state<string>("default");
 	let leaderboard = $state<PlayerData[] | null>(null);
+	let history = $state<GameSummary[] | null>(null);
 
 	let nowSeconds = $state<number>((performance.timeOrigin + performance.now()) / 1000);
 
@@ -64,6 +66,18 @@
 		}
 	}
 
+	async function fetchHistory() {
+		const { success, msg, history: hst } = await sendMessage('fetchHistory');
+		if (!success) {
+			console.error("Fetch history failed:", msg);
+		} else if (!hst) {
+			console.error("Fetch history returned no data");
+		} else {
+			currentPage = "history";
+			history = hst;
+		}
+	}
+
 	async function fetchLeaderboard() {
 		const { success, msg, leaderboard: lb } = await sendMessage('fetchLeaderboard');
 		if (!success) {
@@ -82,7 +96,9 @@
 	<div class="ggsr_top-container">
 		{#if userInfo}
 			<span class="ggsr_user-info">
-				<RankBadge rating={userInfo.rating ?? 1000} size="4em"/>
+				{#if userInfo.rating !== undefined}
+					<RankBadge rating={userInfo.rating} size="4em"/>
+				{/if}
 				<img class="ggsr_user-icon" alt="" src="{userIcon}"/><p class="ggsr_user-name">{userInfo?.name}</p>
 			</span>
 			<button title="logout" onclick={handleLogout} class="ggsr_logout-button"><img class="logout-icon" alt="logout" src={logoutIcon}/></button>
@@ -105,7 +121,7 @@
 			{:else}
 				<button onclick={joinQueue} class="menu-button join-queue-button">Find a Game</button>
 			{/if}
-			<!-- <button class="menu-button match-history-button">Match History</button> -->
+			<button class="menu-button fetch-history-button" onclick={fetchHistory}>Match History</button>
 			<button class="menu-button leaderboard-button" onclick={fetchLeaderboard}>Leaderboard</button>
 		{/if}
 	</div>
@@ -123,11 +139,22 @@
 		<div class="ggsr_leaderboard-container">
 			<Leaderboard {leaderboard} onExit={() => { leaderboard = null; currentPage = "default"; }}/>
 		</div>
+	{:else if currentPage === "history"}
+		<div class="ggsr_history-container">
+			<History {history} onExit={() => { history = null; currentPage = "default"; }}/>
+		</div>
 	{/if}
 </main>
 
 <style>
 	.ggsr_leaderboard-container {
+		height: 100%;
+		width: 100%;
+		display: flex;
+		justify-content: left;
+		align-items: center;
+	}
+	.ggsr_history-container {
 		height: 100%;
 		width: 100%;
 		display: flex;
@@ -162,6 +189,7 @@
 		justify-content: center;
 		align-items: center;
 		background: #211a4c;
+		/* background: linear-gradient( 0deg, var(--ds-color-blue-80) 0%, var(--ds-color-purple-90) 100%); */
 		border-radius: 1em;
 		color:#ebebf5da;
 		text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
@@ -193,8 +221,8 @@
 	}
 	.ggsr_button-container {
 		position: absolute;
-		width:60%;
-		height:60%;
+		width:50%;
+		height:70%;
 		display: flex;
 		flex-direction: column;
 		justify-content: center;

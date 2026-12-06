@@ -37,10 +37,10 @@
         roundCount = r.roundCount ?? 5;
         gameTokens = r.gameTokens;
         const observer = new MutationObserver(updateResultsRows);
-        observer.observe(results, { childList: true, subtree: true });
+        observer.observe(document.body, { childList: true, subtree: true });
     });
 
-    const updateResultsRows = () => {
+    const updateResultsRows = (_mutationList: MutationRecord[], observer: MutationObserver) => {
         results?.querySelectorAll<HTMLElement>('[class^=_row_]').forEach(row => {
             if (row.hasAttribute('results')) return;
             const userLink = row.querySelector<HTMLElement>('[class^=_userLink_] a');
@@ -53,7 +53,7 @@
             }
             else row.style.display = 'none';
         });
-        if (opponentId && playerRow && !opponentRow) {
+        if (playerRow && !opponentRow) {
             opponentRow = playerRow.cloneNode(true) as HTMLElement;
             opponentRow.setAttribute('results', 'opponent');
             opponentRow.classList.forEach(c => {
@@ -64,6 +64,7 @@
             } else {
                 playerRow.before(opponentRow);
             }
+            observer.disconnect();
         }
     };
 

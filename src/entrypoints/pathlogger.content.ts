@@ -13,7 +13,7 @@ export default defineContentScript({
             gradStart: "#AAAAFF",
             gradMiddle: "#1717d5",
             gradEnd: "#02026c",
-            thickness: 10
+            thickness: 8
         };
 
         const oppSettings = {
@@ -21,7 +21,7 @@ export default defineContentScript({
             gradStart: "#FFAAAA",
             gradMiddle: "#e80a0a",
             gradEnd: "#6d0303",
-            thickness: 5
+            thickness: 4
         };
 
         const getGGSRDuelsId: () => string | null = () => {

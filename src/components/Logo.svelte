@@ -6,14 +6,13 @@
     <div class="logo-ggsr" style="width: {size}; height: auto;">
         <img alt="" src={ggsrIcon} style="width: 100%; height: 100%"/>
     </div>
-    <div class="logo-duels" style="font-size: {textSize};">DUELS</div>
+    <div class="logo-duels" style="font-size: {textSize};">RANKED</div>
 </div>
 <style>
 	.logo-duels {
 		font-weight: bold;
 		margin-left: 0.2em;
 		font-style: italic;
-		letter-spacing: 0.05em;
 		-webkit-text-stroke: .25em #4a23999d;
 		paint-order: stroke fill;
         text-shadow: .2em .25em .25em #4a23999d,

@@ -1,10 +1,11 @@
  <script lang="ts">
     import Rating from "./Rating.svelte";
-
     let { result, message, info, oncontinue, rating, ratingChange, skipToResults } = $props();
-
 </script>
- <div class="ggsr_end_overlay">
+
+<svelte:window onkeydowncapture={(e) => {e.preventDefault(); e.stopPropagation();}}/>
+
+<div class="ggsr_end_overlay">
     <div class="ggsr_end_overlay_background ggsr_end_overlay_{result}_background"></div>
     <div class="ggsr_end_overlay_content">
         <div class="ggsr_end_overlay_message">
@@ -25,6 +26,7 @@
         </div>
     </div>
 </div>
+
 <style>
     .ggsr_end_overlay_rating_container {
         width:fit-content;
@@ -73,6 +75,7 @@
         height: 100%;
         opacity: 1;
         width: 100%;
+        user-select: none;
     }
     .ggsr_end_overlay_win_background {
         background: linear-gradient(
@@ -118,6 +121,7 @@
         font-size: 50cqh;
         line-height: 1;
         font-weight: 700;
+        user-select: none;
     }
     .ggsr_end_overlay_message_info {
         font-size: 10cqh;

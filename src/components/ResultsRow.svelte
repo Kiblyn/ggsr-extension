@@ -1,6 +1,5 @@
 <script lang="ts">
     import type { GuessData, PlayerData } from '@/lib/message';
-    import "flag-icons/css/flag-icons.min.css";
 
     const { playerInfo, guesses, target, roundCount, gameToken, result }:
     { playerInfo?: PlayerData, guesses?: GuessData[], target?: HTMLElement, roundCount: number, gameToken?: string, result?: string } = $props();
@@ -14,6 +13,7 @@
             ? `https://www.geoguessr.com/images/resize:fit:64:0/gravity:ce/plain/${playerInfo?.icon}`
             : "",
     );
+    let countryCode = $derived(playerInfo?.country?.toLowerCase() === 'zz' ? 'aq' : playerInfo?.country?.toLowerCase());
 </script>
 
 {#if playerInfo && guesses && target}
@@ -23,7 +23,7 @@
             <div class="ggsr-player-result">{result}</div>
             <div class="ggsr-player-info">
                 <img src={userIcon} alt="[pfp]"  class="ggsr-player-icon"/>
-                <span class="fi fi-{playerInfo.country?.toLowerCase() === 'zz' ? 'xx' : playerInfo.country?.toLowerCase()}"></span>
+                <img class="ggsr_flag" src={`https://cdn.jsdelivr.net/gh/hampusborgos/country-flags@HEAD/svg/${countryCode}.svg`} alt="[flag]"/>
                 <span>{playerInfo.name.toUpperCase()}</span>
             </div>
         </div>
@@ -70,7 +70,7 @@
         border: .1875rem solid #fff;
         margin-right: 0.5rem;
     }
-    .fi {
+    .ggsr_flag {
         height: .95em;
         width: auto;
         aspect-ratio: 1.3 / 1;

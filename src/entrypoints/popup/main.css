@@ -27,8 +27,8 @@ body {
   margin: 0;
   display: flex;
   place-items: center;
-  min-width: 20em;
-  min-height: 30em;
+  min-width: 24em;
+  min-height: 32em;
 }
 
 h1 {

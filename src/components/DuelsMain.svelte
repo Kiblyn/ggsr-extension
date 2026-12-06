@@ -56,7 +56,7 @@
     let finalTimer = $derived(timerEnd ?? formatted);
 
     $effect(() => {
-        if (!removedUI && timer) {
+        if (!removedUI && timer.toString().includes("1")) {
             const el = document.querySelector<HTMLElement>('[data-qa="toggle-hide-game-hud"]')
             if (!el) return;
             el.remove();
@@ -140,9 +140,21 @@
     let won = $derived(gameFinished && game?.winner && game?.winner === userInfo?.id);
     let draw = $derived(gameFinished && !game?.winner);
     let endMessage = $derived(won ? "YOU WIN" : lost ? "YOU LOSE" : draw ? "DRAW" : "");
-    let info = $derived(
-        won ? "Congratulations!" : lost ? "Better luck next time!" : draw ? "Fair play" : "",
-    );
+    let statusInfo = $derived(game?.statusInfo ?? "unknown")
+    let info = $derived.by(() => {
+        switch(statusInfo) {
+            case "completed":
+                return "Congratulations!";
+            case "missed":
+                return "You rushed it 😢";
+            case "draw":
+                return "Fair play";
+            case "opponent missed":
+                return "Opponent missed a 5K!";
+            default:
+                return "";
+        }
+    });
     let result = $derived(won ? "win" : lost ? "lose" : draw ? "draw" : "unknown");
 
     let chatMessages = $derived(chat ? chat : [])
