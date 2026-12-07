@@ -36,4 +36,4 @@ Credit to Odinman for the [Pathlogger Plus](https://greasyfork.org/en/scripts/56
 
 Thanks to [MCSR Ranked](https://github.com/MCSR-Ranked) for inspiring this project
 
-Also credit to Bojan for initially implementing this format on Geora.
+Also credit to Bojan for initially implementing this format on Geora and to [Rémi](https://github.com/remigranotier/) for inspiring the extension's implementation.
