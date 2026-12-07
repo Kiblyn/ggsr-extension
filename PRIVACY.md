@@ -1,3 +1,8 @@
+---
+layout: default
+title: Privacy Policy for GGSR Extension
+---
+
 # Privacy Policy for GGSR Extension
 
 
