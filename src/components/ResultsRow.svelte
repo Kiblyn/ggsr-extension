@@ -14,11 +14,13 @@
             : "",
     );
     let countryCode = $derived(playerInfo?.country?.toLowerCase() === 'zz' ? 'aq' : playerInfo?.country?.toLowerCase());
+    let minutes = $derived((time: number) => Math.floor(time / 60));
+    let seconds = $derived((time: number) => (Math.floor((time % 60) * 10) / 10).toFixed(1).padStart(4, '0'));
+    let formattedTime = $derived((time: number) => time >= 60 ? `${minutes(time)}:${seconds(time)}` : `${seconds(time)}`);
 </script>
 
 {#if playerInfo && guesses && target}
     <div class="ggsr-results-row" {@attach (el) => { target.replaceChildren(el); target.style.display = 'flex';}} style="--round-count: {roundCount};">
-        <!-- Render player info and guesses here -->
         <div class="ggsr-player">
             <div class="ggsr-player-result">{result}</div>
             <div class="ggsr-player-info">
@@ -34,7 +36,7 @@
             {:else}
                 <p class="ggsr-5k">5K</p>
             {/if}
-            <p class="ggsr-time">{guess.time > 60 ? `${Math.floor(guess.time / 60)}:${(guess.time % 60).toFixed(1).padStart(4, '0')}` : guess.time.toFixed(1)}</p>
+            <p class="ggsr-time">{formattedTime(guess.time)}</p>
         </div>
         {/each}
         {#if guessesMissing > 0}
@@ -46,7 +48,7 @@
         {/if}
         <div class="ggsr-total">
             {#if totalScore === 5000 * roundCount}
-                <p>{Math.floor(totalTime / 60)}:{(totalTime % 60).toFixed(1).padStart(4, '0')}</p>
+                <p>{formattedTime(totalTime)}</p>
             {:else}
                 <p>{missed ? 'FAIL' : 'DNF'}</p>
             {/if}
@@ -71,12 +73,11 @@
         margin-right: 0.5rem;
     }
     .ggsr_flag {
-        height: .95em;
-        width: auto;
+        height: 1em;
         aspect-ratio: 1.3 / 1;
-        flex-shrink: 0;
-        border-radius: .125em;
-        object-fit: cover;
+        width: auto;
+        border: none;
+        border-radius: 0.25em;
     }
     .ggsr-results-row {
         display: grid;

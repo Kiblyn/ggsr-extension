@@ -27,6 +27,13 @@
 
 	let nowSeconds = $state<number>((performance.timeOrigin + performance.now()) / 1000);
 
+	$effect(() => {
+		const interval = setInterval(() => {
+			nowSeconds = (performance.timeOrigin + performance.now()) / 1000;
+		}, 1000);
+		return () => clearInterval(interval);
+	});
+
 	async function handleSignin() {
 		const { success, msg } = await sendMessage('signIn');
 		if (!success) {

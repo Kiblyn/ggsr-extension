@@ -151,6 +151,8 @@
                 return "Fair play";
             case "opponent missed":
                 return "Opponent missed a 5K!";
+            case "dnf":
+                return "Your opponent was faster 😔";
             default:
                 return "";
         }

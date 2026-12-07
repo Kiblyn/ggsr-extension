@@ -46,6 +46,7 @@
         height: 1em;
         aspect-ratio: 1.3 / 1;
         width: auto;
+        border: none;
         border-radius: 0.25em;
     }
 	.ggsr_leaderboard {

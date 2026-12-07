@@ -64,7 +64,6 @@
             } else {
                 playerRow.before(opponentRow);
             }
-            observer.disconnect();
         }
     };
 

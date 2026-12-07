@@ -17,7 +17,7 @@ export default defineConfig({
   },
   vite: () => ({
     define: {
-      __EXT_NAME__: JSON.stringify(pkg.name)
+      __EXT_NAME__: JSON.stringify(pkg.name).replaceAll(' ', '-').toLowerCase()
     }
   })
 });
