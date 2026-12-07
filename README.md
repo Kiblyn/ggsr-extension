@@ -29,3 +29,11 @@ Disable tampermonkey when using GGSR Extension to avoid conflicts with scripts.
 When first playing the extension will verify your ownership of the geoguessr account by having you play a quick challenge.
 
 Join https://discord.gg/tUWEcC2dsq for more information
+
+## Acknowledgements
+
+Credit to Odinman for the [Pathlogger Plus](https://greasyfork.org/en/scripts/564743-geoguessr-path-logger-plus) script
+
+Thanks to [MCSR Ranked](https://github.com/MCSR-Ranked) for inspiring this project
+
+Also credit to Bojan for initially implementing this format on Geora.
