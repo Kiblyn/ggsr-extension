@@ -12,7 +12,7 @@ BETA VERSION: More features to come.
 - Match History
 - Leaderboard
 
-## Guide:
+## Guide
 Disable tampermonkey when using GGSR Extension to avoid conflicts with scripts.
 
 When first playing the extension will verify your ownership of the geoguessr account by having you play a quick challenge.
