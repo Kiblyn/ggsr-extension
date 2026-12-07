@@ -6,6 +6,14 @@ export default defineConfig({
   srcDir: 'src',
   modules: ['@wxt-dev/module-svelte'],
   manifest: {
+    browser_specific_settings: {
+      gecko: {
+        id: 'ggsr-extension@example.com',
+        data_collection_permissions: {
+          required: ["personallyIdentifyingInfo", "websiteActivity", "websiteContent", "personalCommunications"]
+        }
+      }
+    },
     web_accessible_resources: [
       {
         resources: ['ranks/*.png'],
@@ -13,7 +21,7 @@ export default defineConfig({
       },
     ],
     permissions: ['storage'],
-    host_permissions: ['*://*.geoguessr.com/*', 'http://localhost:8000/*', 'https://62.83.119.212.nip.io/*'],
+    host_permissions: ['*://*.geoguessr.com/*', 'https://62.83.119.212.nip.io/*'],
   },
   vite: () => ({
     define: {
