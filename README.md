@@ -1,6 +1,7 @@
 # GGSR Extension
 
 Geoguessr add-on to play live ranked duels on moving 5K speedrun challenges (GGSR Ranked).
+
 BETA VERSION: More features to come.
 
 ## Features
