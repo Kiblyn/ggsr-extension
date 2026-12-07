@@ -12,6 +12,17 @@ BETA VERSION: More features to come.
 - Match History
 - Leaderboard
 
+## Installation
+- Chrome webstore: [Pending approval]
+- Firefox extension workshop: [Upcoming]
+
+### Manual Installation
+Download the [latest build](https://github.com/Kiblyn/ggsr-extension/releases/latest) for your browser (chrome for most browsers, firefox if using firefox or firefox derived browser)
+
+(Firefox is not recommended because setup is a bit more annoying and the extension only is loaded temporarily until you shut down your browser)
+
+Unzip it anywhere then head to your browser's extension manager and turn on developer mode. You can then "load unpacked" the extension's folder and you're good to go.
+
 ## Guide
 Disable tampermonkey when using GGSR Extension to avoid conflicts with scripts.
 
